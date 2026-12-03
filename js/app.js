@@ -19,13 +19,14 @@ import kolombulat from './comp/kolombulat.js';
 import pelatbukaan from './comp/pelatbukaan.js';
 import balokkopel from './comp/balokkopel.js';
 import ringbalok from './comp/ringbalok.js';
+import rakit from './comp/rakit.js';
 import gabungan from './comp/gabungan.js';
 import { initHome } from './home.js';
 
 // Dikelompokkan menurut jenis elemen; di setiap kelompok elemen praktis didahulukan, lalu elemen struktur.
 // Mode gabungan tidak masuk kelompok mana pun: tombolnya ada di bawah daftar, dan saat aktif panel kiri berubah menjadi toggle.
 const GROUPS=[
-  ['Fondasi',[batukali,telapak,tiang]],
+  ['Fondasi',[batukali,telapak,rakit,tiang]],
   ['Sloof dan balok',[sloofpraktis,ringbalok,sloof,balok,balokkopel]],
   ['Kolom',[kolompraktis,kolom,kolombulat,hbk]],
   ['Pelat dan tangga',[pelat,pelatbukaan,tangga]],
@@ -399,13 +400,35 @@ const ICO_UPDN='<svg viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 
 const ICO_CHECK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 4.8 9.2 10 3"/></svg>';
 const ICO_PLAY='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L9.8 6z"/></svg>';
 // kata kunci tambahan untuk pencarian, termasuk istilah Inggris dan ejaan sehari-hari
-const KW={batukali:'pondasi rubble',telapak:'pondasi footing pad foot plat',tiang:'pondasi pile bored bore strauss',sloofpraktis:'tie beam',sloof:'tie beam',balok:'beam ring',
+const KW={batukali:'pondasi rubble',rakit:'pondasi raft mat foundation pelat penuh',telapak:'pondasi footing pad foot plat',tiang:'pondasi pile bored bore strauss',sloofpraktis:'tie beam',sloof:'tie beam',balok:'beam ring',
   kolompraktis:'column',kolom:'column',hbk:'joint hbk beam column',pelat:'slab lantai',tangga:'stair bordes',bata:'tembok pasangan wall brick hebel',kolombulat:'column circular lingkaran spiral bundar',pelatbukaan:'slab opening lubang void shaft trimmer',balokkopel:'coupling beam perangkai diagonal dinding geser link',ringbalok:'ring balk latei lintel bukaan pintu jendela balok keliling',dinding:'shear wall struktural'};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const escA=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const qOf=(c,g)=>escA(`${c.name} ${g} ${c.id} ${KW[c.id]||''}`);
 let navQ='';
+// Kelompok di panel kiri bisa dilipat. Yang disimpan adalah nama kelompok yang terbuka, terpisah untuk daftar komponen dan
+// mode gabungan. Di daftar hanya kelompok komponen aktif yang terbuka pada awalnya; di mode gabungan semuanya terbuka,
+// supaya toggle yang menyala langsung terlihat.
+const navOpen={list:[],combo:GROUPS.map(g=>g[0])};
+try{ const o=JSON.parse(localStorage.getItem('atlas-tulangan-nav')||'null'), ok=g=>GROUPS.some(q=>q[0]===g);
+  for(const k of ['list','combo']) if(Array.isArray(o?.[k])) navOpen[k]=o[k].filter(ok); }catch(e){}
+const navKey=()=>state.comp==='gabungan'?'combo':'list';
+// Kelompok komponen aktif dibuka otomatis. Ini tidak ikut disimpan, dan menutup lagi saat berpindah ke kelompok lain.
+let navFor=null, navAuto=null;
+const isOpen=g=>navOpen[navKey()].includes(g)||(navKey()==='list'&&g===navAuto);
+const ICO_CHEV='<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5"/></svg>';
+function navGroup(i,body,tag='',cur=false){
+  const g=GROUPS[i][0], open=isOpen(g);
+  return `<div data-grp><h4><button class="gh${cur?' cur':''}" data-gt="${i}" aria-expanded="${open}" aria-controls="navG${i}"><span>${g}</span>${tag?`<small>${tag}</small>`:''}${ICO_CHEV}</button></h4><div class="gb" id="navG${i}" ${open?'':'hidden'}>${body}</div></div>`;
+}
+function toggleGroup(b){
+  const k=navKey(), g=GROUPS[b.dataset.gt][0];
+  if(!isOpen(g)) navOpen[k].push(g); else { navOpen[k]=navOpen[k].filter(q=>q!==g); if(k==='list'&&navAuto===g) navAuto=null; }
+  applyNavFilter();
+  try{ localStorage.setItem('atlas-tulangan-nav',JSON.stringify(navOpen)); }catch(e){}
+}
 function renderNav(){
+  if(state.comp!==navFor){ navFor=state.comp; navAuto=GROUPS.find(q=>q[1].some(c=>c.id===state.comp))?.[0]??null; }
   const nav=document.getElementById('nav'), st=nav.scrollTop, fo=document.activeElement?.id==='navQ';
   nav.innerHTML=(state.comp==='gabungan'?comboNav():listNav())+`<p class="empty" hidden>Tidak ada komponen yang cocok dengan pencarian.</p>`;
   nav.scrollTop=st; applyNavFilter(); if(fo) nav.querySelector('#navQ')?.focus();
@@ -417,12 +440,15 @@ function applyNavFilter(){
   let n=0;
   nav.querySelectorAll('[data-q]').forEach(el=>{ const t=norm(el.dataset.q), hit=words.every(w=>t.includes(w)); el.hidden=!hit; if(hit) n++; });
   nav.querySelectorAll('[data-grp]').forEach(g=>g.hidden=![...g.querySelectorAll('[data-q]')].some(el=>!el.hidden));
+  // Selama mencari, semua kelompok yang cocok dibuka tanpa mengubah pilihan yang tersimpan
+  nav.querySelectorAll('.gh').forEach(b=>{ const open=!!words.length||isOpen(GROUPS[b.dataset.gt][0]);
+    b.setAttribute('aria-expanded',String(open)); b.disabled=!!words.length; document.getElementById('navG'+b.dataset.gt).hidden=!open; });
   const e=nav.querySelector('.empty'); if(e) e.hidden=!!n||!words.length;
   nav.querySelectorAll('.hide-q').forEach(el=>el.hidden=!!words.length);
 }
 function listNav(){
   let h=searchBox();
-  for(const [g,cs] of GROUPS) h+=`<div data-grp><h4>${g}</h4>`+cs.map(c=>`<button data-comp="${c.id}" data-q="${qOf(c,g)}" class="${c.id===state.comp?'on':''}">${c.name}</button>`).join('')+`</div>`;
+  GROUPS.forEach(([g,cs],i)=>{ h+=navGroup(i,cs.map(c=>`<button data-comp="${c.id}" data-q="${qOf(c,g)}" class="${c.id===state.comp?'on':''}">${c.name}</button>`).join(''),'',cs.some(c=>c.id===state.comp)); });
   h+=`<button data-comp="gabungan" data-q="gabungan kombinasi preset sambungan portal rumah" class="gab">${ICO_GAB}<span>Gabungan<small>Sambungkan komponen menjadi satu model</small></span></button>`;
   h+=`<p class="note hide-q">Di setiap kelompok, elemen praktis didahulukan, lalu elemen struktur. Ubah parameter di panel kanan; model, gambar, dan hasil pemeriksaan berubah bersamaan.</p>`;
   return h;
@@ -441,10 +467,11 @@ function comboNav(){
     <p class="pd">${cur?cur.d:'Kombinasi sendiri dari toggle di bawah. Pilih preset untuk kembali ke kombinasi siap pakai.'}</p>
     <button class="play" data-play="1">${ICO_PLAY}Putar tahapan</button></div>`;
   h+=searchBox();
-  for(const [g,cs] of GROUPS){
-    h+=`<div data-grp><h4>${g}</h4><div class="tg">`+cs.filter(c=>!c.noCombo).map(c=>{ const why=C.why(c.id,p), on=!why&&!!p[c.id], wr=!why&&C.warn?.(c.id,p), sub=why||wr||C.hint[c.id]||'';
-      return `<label class="tgl ${why?'dis':''}" data-q="${qOf(c,g)}"><span>${c.name}${sub?`<small${wr?' class="w"':''}>${sub}</small>`:''}</span><input type="checkbox" class="sw" data-tg="${c.id}" ${on?'checked':''} ${why?'disabled':''}></label>`; }).join('')+`</div></div>`;
-  }
+  GROUPS.forEach(([g,cs],i)=>{
+    const list=cs.filter(c=>!c.noCombo), nOn=list.filter(c=>!C.why(c.id,p)&&p[c.id]).length;
+    h+=navGroup(i,`<div class="tg">`+list.map(c=>{ const why=C.why(c.id,p), on=!why&&!!p[c.id], wr=!why&&C.warn?.(c.id,p), sub=why||wr||C.hint[c.id]||'';
+      return `<label class="tgl ${why?'dis':''}" data-q="${qOf(c,g)}"><span>${c.name}${sub?`<small${wr?' class="w"':''}>${sub}</small>`:''}</span><input type="checkbox" class="sw" data-tg="${c.id}" ${on?'checked':''} ${why?'disabled':''}></label>`; }).join('')+`</div>`,nOn?`${nOn} aktif`:'');
+  });
   h+=`<p class="note hide-q">Komponen yang dinyalakan tersambung otomatis: kait kolom masuk ke fondasi, tulangan balok dan sloof diangkur ke kolom, dan dinding diangkur ke kolom. Fondasi kolom, sloof, dan pengisi bentang (bata atau dinding geser) masing-masing hanya satu jenis, jadi menyalakan yang satu mematikan yang lain. Kombinasi yang tidak lazim tetap bisa dicoba; akibatnya terlihat di tab Cek.</p>`;
   return h;
 }
@@ -497,7 +524,7 @@ function renderChecks(m){
   const IC={info:['i','info'],ok:['✓','terpenuhi'],warn:['!','praktik umum belum diikuti'],bad:['✕','tidak terpenuhi']};
   h+='<div class="list">'+cs.map(c=>{ const k=kind(c); return `<div class="chk ${k}"><div class="ic" role="img" aria-label="${IC[k][1]}">${IC[k][0]}</div><div><div class="t">${c.t}</div><div class="d">${c.d}</div><div class="p">${pasalTxt(c.p)}</div></div></div>`; }).join('')+'</div>';
   const c0=COMPS[state.comp];
-  h+=`<p class="disclaimer">Pemeriksaan ini hanya mencakup detailing dan syarat geometri. Kapasitas lentur, geser, aksial, serta daya dukung tanah tidak dihitung karena memerlukan data beban dan tanah. ${c0.checkNote||'Nomor pasal mengacu pada SNI 2847:2019, adopsi modifikasi dari ACI 318M-14, dan sudah dicocokkan dengan teks SNI. Asumsi: agregat maksimum 20 mm, beton normal, tulangan tanpa lapisan epoksi.'} Pemeriksaan ini tetap alat bantu belajar, bukan pengganti desain oleh perencana.</p>`;
+  h+=`<p class="disclaimer">Pemeriksaan ini hanya mencakup detailing dan syarat geometri. Kapasitas lentur, geser, aksial, serta daya dukung tanah tidak dihitung karena memerlukan data beban dan tanah. ${c0.checkNote||'Nomor pasal mengacu pada SNI 2847:2019 dan sudah dicocokkan dengan teks SNI. Asumsi: agregat maksimum 20 mm, beton normal, tulangan tanpa lapisan epoksi.'} Pemeriksaan ini tetap alat bantu belajar, bukan pengganti desain oleh perencana.</p>`;
   document.getElementById('pane-cek').innerHTML=h;
 }
 // Gambar 2D hanya memuat lapisan yang sedang menyala di panel Lapisan. Beton tanpa kunci lapisan masuk lapisan 'beton'.
@@ -548,7 +575,8 @@ document.getElementById('sysSeg').addEventListener('click',e=>{ const b=e.target
 const goComp=id=>{ if(id===state.comp) return; if(id==='gabungan') lastComp=state.comp; state.comp=id; renderNav(); update(true); try{ history.replaceState(null,'','#'+state.comp);}catch(_){} };
 document.getElementById('nav').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.comp) goComp(b.dataset.comp);
+  if(b.dataset.gt) toggleGroup(b);
+  else if(b.dataset.comp) goComp(b.dataset.comp);
   else if(b.dataset.back) goComp(COMPS[lastComp]&&lastComp!=='gabungan'?lastComp:'balok');
   else if(b.dataset.play){ b.blur(); if(seq.on) seqClose(); seqOpen(); }
   else if(b.id==='presetBtn') presetMenu(document.getElementById('presetMenu').hidden);
@@ -594,7 +622,7 @@ function scheduleCombo(){ clearTimeout(comboT); comboT=setTimeout(()=>{ renderNa
 document.getElementById('nav').addEventListener('input',e=>{ if(e.target.id!=='navQ') return; navQ=e.target.value; applyNavFilter(); });
 document.getElementById('nav').addEventListener('keydown',e=>{ if(e.target.id!=='navQ') return;
   if(e.key==='Escape'){ navQ=''; e.target.value=''; applyNavFilter(); }
-  else if(e.key==='Enter'){ const first=[...document.querySelectorAll('#nav [data-q]')].find(el=>!el.hidden); if(!first) return;
+  else if(e.key==='Enter'){ const first=[...document.querySelectorAll('#nav [data-q]')].find(el=>!el.closest('[hidden]')); if(!first) return;
     if(first.dataset.comp){ navQ=''; goComp(first.dataset.comp); } else first.querySelector('input:not(:disabled)')?.click(); } });
 // Tab panel kanan mengikuti pola ARIA tabs: hanya tab aktif yang masuk urutan Tab, panah kiri/kanan, Home, dan End berpindah tab.
 const tabBtns=[...document.querySelectorAll('#tabs [role=tab]')];

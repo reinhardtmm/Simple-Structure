@@ -1,4 +1,4 @@
-import {AREA,DIAS,COL,fmt,up50,dn5,linspace,beta1,devLen,ldhGen,ldhSeis,turtle,hoop2D,lift3D,fill,checker,DAGG,KAIT_FIELD,hookOf,hookExt,kaitInfo} from '../core.js';
+import {AREA,DIAS,COL,fmt,up50,dn5,linspace,beta1,devLen,psiOf,ldhGen,ldhSeis,turtle,hoop2D,lift3D,fill,checker,DAGG,KAIT_FIELD,hookOf,hookExt,kaitInfo} from '../core.js';
 
 export default {
   id:'balok', name:'Balok', sysDependent:true,
@@ -23,7 +23,7 @@ export default {
     const d=h-cover-ds-db/2, hook=hookOf(p,K), ext=hookExt(hook,ds), r=2.5*ds;
     const ha=b/2-cover-ds/2, hb=h/2-cover-ds/2, zl=b/2-cover-ds-db/2, yl=h/2-cover-ds-db/2;
     const zsT=linspace(-zl,zl,nTop), zsB=linspace(-zl,zl,nBot);
-    const psiT=(h-(cover+ds+db/2))>300?1.3:1.0;
+    const psiT=psiOf(h-(cover+ds+db/2));
     const ldTop=devLen(fy,fc,db,psiT), lapLen=up50(1.3*ldTop);
     const ldh=K?ldhSeis(fy,fc,db):ldhGen(fy,fc,db), ldhAvail=hc-50;
     const zoneLen=K?2*h:up50(ln/4);

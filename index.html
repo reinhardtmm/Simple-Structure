@@ -142,6 +142,15 @@ nav h4 .step{display:inline-flex;align-items:center;justify-content:center;width
 nav button{display:flex;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:var(--r-s);cursor:pointer;color:var(--label);font-size:14px;line-height:1.35}
 nav button:hover:not(.on){background:var(--fill2)}
 nav button.on{background:var(--tint);color:#fff;font-weight:500}
+nav h4:has(.gh){margin:6px 0 2px}
+nav .gh{gap:6px;min-height:34px;font-size:13px;font-weight:600;color:var(--label2)}
+nav .gh span{flex:1;min-width:0}
+nav .gh small{font-size:11.5px;font-weight:400}
+nav .gh .chev{flex:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+nav .gh[aria-expanded=true] .chev{transform:rotate(90deg)}
+nav .gh.cur[aria-expanded=false]{color:var(--tint)}
+nav .gh:disabled{cursor:default;background:transparent}
+nav .gb>button{padding-left:20px}
 nav .note{font-size:12px;color:var(--label2);margin:18px 10px 0;line-height:1.45}
 nav .gab{gap:10px;margin-top:18px;padding:9px 10px;background:var(--bg2);box-shadow:0 0 0 .5px var(--sep)}
 nav .gab svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--tint);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -154,7 +163,7 @@ nav .search svg{position:absolute;left:9px;top:50%;width:14px;height:14px;margin
 nav .search input{width:100%;height:32px;border:0;border-radius:var(--r-s);background:var(--fill);padding:0 10px 0 29px;font:inherit;font-size:14px;color:var(--label);outline:none}
 nav .search input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 35%,transparent)}
 nav .search input::placeholder{color:var(--label2)}
-nav .search+[data-grp] h4{margin-top:12px}
+nav .search+[data-grp] h4{margin-top:10px}
 nav .empty{font-size:12.5px;color:var(--label2);margin:14px 10px}
 nav .presetbox{background:var(--bg2);border-radius:var(--r-m);padding:10px;margin:10px 0 12px}
 nav .presetbox .pl{display:block;font-size:12px;font-weight:600;color:var(--label2);margin:0 0 5px}
@@ -467,16 +476,18 @@ body.home #tglNav,body.home #tglSide,body.home #sysSeg,body.home #syslabel,body.
   #sysSeg button{flex:1}
   main{display:flex;flex-direction:column}
   nav{border-right:0;border-bottom:.5px solid var(--sep);display:flex;align-items:center;gap:4px;overflow-x:auto;padding:8px}
-  nav h4,nav .note,nav .empty{display:none}
+  nav .note,nav .empty{display:none}
   nav button{width:auto;white-space:nowrap;padding:6px 12px}
   /* Di layar sempit semua isi panel kiri menjadi satu baris dengan tinggi seragam. Pembungkus kelompok dibuka
      (display: contents), sehingga setiap tombol dan toggle menjadi kotak sendiri yang sejajar. */
   nav{align-items:stretch;gap:6px}
   nav>*{flex:none}
-  nav [data-grp],nav .tg{display:contents}
+  nav [data-grp],nav h4:has(.gh),nav .gb,nav .tg{display:contents}
   nav [hidden]{display:none!important}
   nav .search{width:180px;margin:0;display:flex;align-items:center}
-  nav>button,nav [data-grp]>button{height:46px}
+  nav>button,nav .gb>button,nav .gh{height:46px}
+  nav .gh{background:var(--fill)}
+  nav .gb>button{padding-left:12px}
   nav .gab{margin:0}
   nav .back{padding:0 12px}
   nav .tgl{height:46px;min-height:0;padding:0 12px;gap:12px;background:var(--bg2);border-radius:var(--r-m);white-space:nowrap}

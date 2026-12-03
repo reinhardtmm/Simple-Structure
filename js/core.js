@@ -12,7 +12,15 @@ export const fmt = (v,d=0)=> Number(v).toLocaleString('id-ID',{maximumFractionDi
 export const up5 = v=>Math.ceil(v/5-1e-9)*5, up50 = v=>Math.ceil(v/50-1e-9)*50, dn5 = v=>Math.floor(v/5+1e-9)*5, dn25=v=>Math.floor(v/25+1e-9)*25;
 export const linspace=(a,b,n)=> n<=1?[(a+b)/2]:Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
 export const beta1 = fc => fc<=28?0.85:Math.max(0.65,0.85-0.05*(fc-28)/7);
-export function devLen(fy,fc,db,psiT=1){ const k=db<=19?2.1:1.7; return Math.max(300, fy*psiT/(k*Math.sqrt(fc))*db); }
+// Faktor posisi pengecoran ψt: 1,3 bila beton segar di bawah tulangan horizontal lebih dari PSI_BATAS.
+// Tabel 25.4.2.4 SNI 2847:2019 (halaman 568) tercetak 30 mm, yang diduga salah cetak: 18.8.5.3 di SNI yang sama dan
+// Pasal 12.2.4(a) SNI 2847:2013 memakai 300 mm. Ralat resmi BSN tidak ditemukan. Ubah di sini bila ada kepastian.
+export const PSI_BATAS=300;
+export const psiOf=bawah=>bawah>PSI_BATAS?1.3:1;
+// ℓd Tabel 25.4.2.2. Baris pertama (lain = false) hanya boleh dipakai bila selimut ≥ db dan salah satu syarat ini terpenuhi:
+// jarak bersih ≥ 2db, atau jarak bersih ≥ db dengan sengkang minimum di sepanjang ℓd. Selain itu pakai lain = true
+// (baris "Kasus-kasus lainnya").
+export function devLen(fy,fc,db,psiT=1,lain=false){ const k=lain?(db<=19?1.4:1.1):(db<=19?2.1:1.7); return Math.max(300, fy*psiT/(k*Math.sqrt(fc))*db); }
 export function ldhGen(fy,fc,db){ return Math.max(0.24*fy/Math.sqrt(fc)*db,8*db,150); }
 export function ldhSeis(fy,fc,db){ return Math.max(fy*db/(5.4*Math.sqrt(fc)),8*db,150); }
 export function ldc(fy,fc,db){ return Math.max(0.24*fy/Math.sqrt(fc)*db,0.043*fy*db,200); }
@@ -263,7 +271,10 @@ export function renderView(m,v){
       flush();
     } else els.push({z:1,s:pl(P.map(p=>[p[iu],p[iv]]),b.color,w)});
   }
+  // crop:[u0,u1,v0,v1] memperbesar sebagian gambar; isi di luar batas itu dipotong
+  if(v.crop){ x0=v.crop[0]; x1=v.crop[1]; y0=-v.crop[3]; y1=-v.crop[2]; }
   if(!isFinite(x0)){ x0=-100;x1=100;y0=-100;y1=100; }
+  const cropBox=v.crop&&{x:x0,y:y0,w:x1-x0,h:y1-y0};
   const W=x1-x0, H=y1-y0; const padF=v.pad??0.16; const k=Math.max((W*(1+2*padF))/(v.w2?170:340),(H*(1+2*padF))/(v.maxH||460));
   // dimensi dan catatan; teks diberi tepi berwarna latar supaya tetap terbaca di atas batu, bata, atau tulangan
   const halo=`stroke="#ffffff" stroke-width="${2.8*k}" stroke-linejoin="round" paint-order="stroke"`;
@@ -275,7 +286,12 @@ export function renderView(m,v){
   for(const nt of v.notes||[]){ const [u,w]=nt.at; els.push({z:3,s:`<text x="${u}" y="${-w}" font-size="${10*k*(nt.s||1)}" text-anchor="${nt.a||'middle'}" fill="${nt.c||SV.ink2}" font-family="${SVF}" font-variant-numeric="tabular-nums" ${halo}>${nt.t}</text>`}); ext(u,w); }
   const px=(x1-x0)*0.05+4*k, py=(y1-y0)*0.05+4*k;
   const vb=[x0-px,y0-py,(x1-x0)+2*px,(y1-y0)+2*py];
-  const body=els.sort((a,b)=>a.z-b.z).map(e=>e.s.replace(/@([\d.]+)/g,(_,q)=>String(+q*k)).replace(/#([\d.]+)#/g,(_,q)=>String(Math.max(+q,1.1*k)))).join('');
+  const draw=list=>list.map(e=>e.s.replace(/@([\d.]+)/g,(_,q)=>String(+q*k)).replace(/#([\d.]+)#/g,(_,q)=>String(Math.max(+q,1.1*k)))).join('');
+  els.sort((a,b)=>a.z-b.z);
+  let body;
+  if(cropBox){ const id=`cr${++clipN}`, r=`x="${cropBox.x}" y="${cropBox.y}" width="${cropBox.w}" height="${cropBox.h}"`;
+    body=`<clipPath id="${id}"><rect ${r}/></clipPath><g clip-path="url(#${id})">${draw(els.filter(e=>e.z<3))}</g>${draw(els.filter(e=>e.z>=3))}`; }
+  else body=draw(els);
   return `<svg viewBox="${vb.map(q=>q.toFixed(1)).join(' ')}" xmlns="http://www.w3.org/2000/svg" style="max-height:${v.maxH||460}px">${body}</svg>`;
   function pl(pts,col,w){ return `<polyline points="${pts.map(([a,b])=>`${a.toFixed(1)},${(-b).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="#${w}#" stroke-linejoin="round" stroke-linecap="round"/>`; }
 }
