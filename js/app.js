@@ -622,7 +622,7 @@ function scheduleCombo(){ clearTimeout(comboT); comboT=setTimeout(()=>{ renderNa
 document.getElementById('nav').addEventListener('input',e=>{ if(e.target.id!=='navQ') return; navQ=e.target.value; applyNavFilter(); });
 document.getElementById('nav').addEventListener('keydown',e=>{ if(e.target.id!=='navQ') return;
   if(e.key==='Escape'){ navQ=''; e.target.value=''; applyNavFilter(); }
-  else if(e.key==='Enter'){ const first=[...document.querySelectorAll('#nav [data-q]')].find(el=>!el.closest('[hidden]')); if(!first) return;
+  else if(e.key==='Enter'){ if(!navQ.trim()) return; const first=[...document.querySelectorAll('#nav [data-q]')].find(el=>!el.closest('[hidden]')); if(!first) return;
     if(first.dataset.comp){ navQ=''; goComp(first.dataset.comp); } else first.querySelector('input:not(:disabled)')?.click(); } });
 // Tab panel kanan mengikuti pola ARIA tabs: hanya tab aktif yang masuk urutan Tab, panah kiri/kanan, Home, dan End berpindah tab.
 const tabBtns=[...document.querySelectorAll('#tabs [role=tab]')];
