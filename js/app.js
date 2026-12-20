@@ -22,6 +22,7 @@ import ringbalok from './comp/ringbalok.js';
 import rakit from './comp/rakit.js';
 import gabungan from './comp/gabungan.js';
 import { initHome } from './home.js';
+import { applyLook, steelMat, RIB_PITCH } from './look.js';
 
 // Dikelompokkan menurut jenis elemen; di setiap kelompok elemen praktis didahulukan, lalu elemen struktur.
 // Mode gabungan tidak masuk kelompok mana pun: tombolnya ada di bawah daftar, dan saat aktif panel kiri berubah menjadi toggle.
@@ -62,24 +63,22 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(38,1,0.01,300);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true; controls.dampingFactor=0.1;
-scene.add(new THREE.HemisphereLight(0xffffff,0xb4b7bf,2.2));
-const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,7,5); scene.add(dl);
-const dl2=new THREE.DirectionalLight(0xffffff,0.8); dl2.position.set(-5,3,-4); scene.add(dl2);
+applyLook(renderer,scene);  // lingkungan studio dan lampu, lihat look.js
 // Dua bidang potong: clip memotong dari sisi atas sumbu (ujung kanan slider), clip2 dari sisi bawah (ujung kiri).
 // Bila kedua ujung digeser ke tengah, yang tersisa irisan di tengah model.
 const clip=new THREE.Plane(new THREE.Vector3(-1,0,0),1e6), clip2=new THREE.Plane(new THREE.Vector3(1,0,0),1e6), clips=[clip,clip2];
 const inCut=p=>clip.distanceToPoint(p)>=0&&clip2.distanceToPoint(p)>=0;
 const M={
-  concrete:new THREE.MeshStandardMaterial({color:0xc4c6cc,roughness:.95,transparent:true,opacity:.28,depthWrite:false,clippingPlanes:clips,side:THREE.DoubleSide}),
-  stub:new THREE.MeshStandardMaterial({color:0xb0b3ba,roughness:.95,transparent:true,opacity:.18,depthWrite:false,clippingPlanes:clips,side:THREE.DoubleSide}),
+  concrete:new THREE.MeshStandardMaterial({color:0xc4c6cc,roughness:.95,envMapIntensity:.25,transparent:true,opacity:.28,depthWrite:false,clippingPlanes:clips,side:THREE.DoubleSide}),
+  stub:new THREE.MeshStandardMaterial({color:0xb0b3ba,roughness:.95,envMapIntensity:.25,transparent:true,opacity:.18,depthWrite:false,clippingPlanes:clips,side:THREE.DoubleSide}),
   edge:new THREE.LineBasicMaterial({color:0x8e8e93,transparent:true,opacity:.7,clippingPlanes:clips}),
 };
 // material pasangan (bata, spesi, batu kali, dan sebagainya); transparansinya ikut slider beton
 const masonMat=new Map();
-const matMason=k=>{ if(!masonMat.has(k)) masonMat.set(k,new THREE.MeshStandardMaterial({color:MAT[k]||k,roughness:.9,transparent:true,opacity:.5,depthWrite:false,clippingPlanes:clips,side:THREE.DoubleSide})); return masonMat.get(k); };
-const hiMat=new THREE.MeshStandardMaterial({color:0xff9500,emissive:0xff9500,emissiveIntensity:.5,roughness:.4,clippingPlanes:clips});
+const matMason=k=>{ if(!masonMat.has(k)) masonMat.set(k,new THREE.MeshStandardMaterial({color:MAT[k]||k,roughness:.9,envMapIntensity:.25,transparent:true,opacity:.5,depthWrite:false,clippingPlanes:clips,side:THREE.DoubleSide})); return masonMat.get(k); };
+const hiMat=steelMat(0xff9500,{emissive:0xff9500,emissiveIntensity:.5,roughness:.4,clippingPlanes:clips});
 const matCache=new Map();
-const matOf=c=>{ if(!matCache.has(c)) matCache.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.3,clippingPlanes:clips})); return matCache.get(c); };
+const matOf=c=>{ if(!matCache.has(c)) matCache.set(c,steelMat(c,{clippingPlanes:clips})); return matCache.get(c); };
 const zoneCache=new Map();
 const zoneMat=c=>{ if(!zoneCache.has(c)) zoneCache.set(c,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.09,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:clips})); return zoneCache.get(c); };
 
@@ -88,22 +87,35 @@ const zoneMat=c=>{ if(!zoneCache.has(c)) zoneCache.set(c,new THREE.MeshBasicMate
 // sama seperti computeFrenetFrames di three.js), dan susunan segitiganya mengikuti TubeGeometry. Cara ini jauh lebih
 // cepat daripada TubeGeometry, sehingga membangun ulang ratusan batang saat toggle diubah tidak lagi membekukan halaman.
 const _t0=new THREE.Vector3(),_t1=new THREE.Vector3(),_n=new THREE.Vector3(),_b=new THREE.Vector3(),_ax=new THREE.Vector3(),_q=new THREE.Quaternion();
-function tubeGeo(P,r,R=8){
-  const n=P.length, ring=R+1, pos=new Float32Array(n*ring*3), nor=new Float32Array(n*ring*3);
-  const idx=new (n*ring>65535?Uint32Array:Uint16Array)((n-1)*R*6), tan=(i,out)=>{
+function tubeGeo(P,r,R=12){
+  // dua tutup ujung: satu titik pusat ditambah satu cincin, dengan normal searah sumbu batang
+  const n=P.length, ring=R+1, nv=n*ring+2*(ring+1), pos=new Float32Array(nv*3), nor=new Float32Array(nv*3), uv=new Float32Array(nv*2), pitch=RIB_PITCH*2*r;
+  let len=0;  // panjang sepanjang batang, untuk koordinat v sirip (look.js)
+  const idx=new (nv>65535?Uint32Array:Uint16Array)((n-1)*R*6+2*R*3), tan=(i,out)=>{
     if(i===0) return out.subVectors(P[1],P[0]).normalize(); if(i===n-1) return out.subVectors(P[n-1],P[n-2]).normalize();
     _ax.subVectors(P[i],P[i-1]).normalize(); return out.subVectors(P[i+1],P[i]).normalize().add(_ax).normalize(); };
   tan(0,_t0); const ax=Math.abs(_t0.x),ay=Math.abs(_t0.y),az=Math.abs(_t0.z);
   _ax.set(ax<=ay&&ax<=az?1:0,ay<ax&&ay<=az?1:0,az<ax&&az<ay?1:0); _b.crossVectors(_t0,_ax).normalize(); _n.crossVectors(_t0,_b);
   for(let i=0;i<n;i++){
     if(i>0){ tan(i,_t1); _ax.crossVectors(_t0,_t1); const l=_ax.length(); if(l>1e-9){ _q.setFromAxisAngle(_ax.multiplyScalar(1/l),Math.acos(Math.min(1,Math.max(-1,_t0.dot(_t1))))); _n.applyQuaternion(_q); } _t0.copy(_t1); }
-    _b.crossVectors(_t0,_n); const p=P[i];
+    _b.crossVectors(_t0,_n); const p=P[i]; if(i>0) len+=p.distanceTo(P[i-1]);
     for(let j=0;j<=R;j++){ const v=j/R*Math.PI*2, sn=Math.sin(v), cs=-Math.cos(v), k=(i*ring+j)*3;
       const nx=cs*_n.x+sn*_b.x, ny=cs*_n.y+sn*_b.y, nz=cs*_n.z+sn*_b.z;
-      nor[k]=nx; nor[k+1]=ny; nor[k+2]=nz; pos[k]=p.x+r*nx; pos[k+1]=p.y+r*ny; pos[k+2]=p.z+r*nz; }
+      nor[k]=nx; nor[k+1]=ny; nor[k+2]=nz; pos[k]=p.x+r*nx; pos[k+1]=p.y+r*ny; pos[k+2]=p.z+r*nz;
+      const k2=(i*ring+j)*2; uv[k2]=j/R; uv[k2+1]=len/pitch; }
   }
   let o=0; for(let i=1;i<n;i++) for(let j=1;j<=R;j++){ const a=ring*(i-1)+j-1, b=ring*i+j-1, c=ring*i+j, d=ring*(i-1)+j; idx[o++]=a; idx[o++]=b; idx[o++]=d; idx[o++]=b; idx[o++]=c; idx[o++]=d; }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); g.setIndex(new THREE.BufferAttribute(idx,1)); return g;
+  // Tutup ujung supaya batang terlihat pejal, bukan pipa terbuka. Arah lilitan segitiga dipilih dari hasil kali silang
+  // agar sisi depannya menghadap keluar. uv tetap (0,5; 0,5), jadi tutupnya rata tanpa sirip.
+  const cap=(ci,at,dir)=>{ const c=n*ring+ci*(ring+1), p=P[at];
+    pos[c*3]=p.x; pos[c*3+1]=p.y; pos[c*3+2]=p.z;
+    for(let j=0;j<=ring;j++){ const v=c+j; if(j) for(let q=0;q<3;q++) pos[v*3+q]=pos[(at*ring+j-1)*3+q];
+      nor[v*3]=dir.x; nor[v*3+1]=dir.y; nor[v*3+2]=dir.z; uv[v*2]=0.5; uv[v*2+1]=0.5; }
+    _t1.set(pos[(c+1)*3]-p.x,pos[(c+1)*3+1]-p.y,pos[(c+1)*3+2]-p.z); _ax.set(pos[(c+2)*3]-p.x,pos[(c+2)*3+1]-p.y,pos[(c+2)*3+2]-p.z);
+    const flip=_t1.cross(_ax).dot(dir)<0;
+    for(let j=1;j<=R;j++){ idx[o++]=c; idx[o++]=flip?c+j+1:c+j; idx[o++]=flip?c+j:c+j+1; } };
+  cap(0,0,_t1.subVectors(P[0],P[1]).normalize().clone()); cap(1,n-1,_t1.subVectors(P[n-1],P[n-2]).normalize().clone());
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setIndex(new THREE.BufferAttribute(idx,1)); return g;
 }
 // Geometri batang disimpan per bentuk. Saat model dibangun ulang (misalnya satu toggle diubah), batang yang bentuknya
 // sama memakai geometri lama yang sudah ada di GPU; hanya batang baru yang dibuat, dan yang tidak terpakai dibuang.
@@ -758,6 +770,6 @@ if(sharedOpen) setTimeout(()=>toast('Membuka model dari tautan berbagi.'),300);
 window.addEventListener('hashchange',()=>{ const h=(location.hash||'').slice(1);
   if(COMPS[h]){ if(h!==state.comp){ if(h==='gabungan'&&state.comp!=='gabungan') lastComp=state.comp; state.comp=h; renderNav(); update(true); } showHome(false); }
   else if(isHomeHash(h)) showHome(true); });
-window.__atlas={state,update,camera,showHome,get homeOn(){return homeOn;},home,get timing(){return timing;},get labels(){return labels.map(L=>({t:L.t,group:L.follow||L._g||'beton'}));},get pickables(){return pickables;},COMPS,
+window.__atlas={state,update,camera,controls,get cutRange(){return cutRange;},showHome,get homeOn(){return homeOn;},home,get timing(){return timing;},get labels(){return labels.map(L=>({t:L.t,group:L.follow||L._g||'beton'}));},get pickables(){return pickables;},COMPS,
   // kait pengujian: memajukan animasi urutan tanpa menunggu frame (berguna saat tab di latar)
   seq:{state:seq,tick:t=>{ tweenStep(t); seqTick(t); },open:seqOpen,close:seqClose,go:seqGo,get staged(){return staged;}}};

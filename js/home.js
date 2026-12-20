@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyLook } from './look.js';
 
 /* Halaman utama.
    Pembuka menampilkan model gabungan yang berputar pelan, dan setiap kartu komponen memakai gambar mini yang dirender
@@ -9,11 +10,6 @@ import * as THREE from 'three';
 
 const PRAKTIS=c=>!!c.std;
 
-function lights(scene){
-  scene.add(new THREE.HemisphereLight(0xffffff,0xb4b7bf,2.2));
-  const a=new THREE.DirectionalLight(0xffffff,2.2); a.position.set(4,7,5); scene.add(a);
-  const b=new THREE.DirectionalLight(0xffffff,0.8); b.position.set(-5,3,-4); scene.add(b);
-}
 // Kamera diarahkan seperti fitCamera di app.js: jarak dari bola pembatas, arah dari model.camDir.
 function frame(camera,obj,dir,k){
   const sph=new THREE.Box3().setFromObject(obj).getBoundingSphere(new THREE.Sphere());
@@ -50,7 +46,7 @@ export function initHome({groups,staticModel}){
   function makeHero(){
     const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
     renderer.setClearColor(0x000000,0);
-    const scene=new THREE.Scene(); lights(scene);
+    const scene=new THREE.Scene(); applyLook(renderer,scene);
     const camera=new THREE.PerspectiveCamera(32,1,0.01,300), pivot=new THREE.Group(); scene.add(pivot);
     hero={renderer,scene,camera,pivot,inner:null,dir:null,k:0.8,clock:new THREE.Clock()};
     put(0); }
@@ -94,7 +90,7 @@ export function initHome({groups,staticModel}){
     if(thumbsStarted) return; thumbsStarted=true;
     const W=400, H=300, r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
     r.setPixelRatio(1.5); r.setSize(W,H,false); r.setClearColor(0x000000,0);
-    const scene=new THREE.Scene(); lights(scene); const cam=new THREE.PerspectiveCamera(34,W/H,0.01,300);
+    const scene=new THREE.Scene(); applyLook(r,scene); const cam=new THREE.PerspectiveCamera(34,W/H,0.01,300);
     const ids=groups.flatMap(g=>g[1].map(c=>c.id));
     const next=()=>{
       const id=ids.shift();
