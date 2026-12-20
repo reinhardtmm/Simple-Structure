@@ -22,7 +22,7 @@ import ringbalok from './comp/ringbalok.js';
 import rakit from './comp/rakit.js';
 import gabungan from './comp/gabungan.js';
 import { initHome } from './home.js';
-import { applyLook, steelMat, RIB_PITCH } from './look.js';
+import { applyLook, steelMat, RIB_PITCH, createAO } from './look.js';
 
 // Dikelompokkan menurut jenis elemen; di setiap kelompok elemen praktis didahulukan, lalu elemen struktur.
 // Mode gabungan tidak masuk kelompok mana pun: tombolnya ada di bawah daftar, dan saat aktif panel kiri berubah menjadi toggle.
@@ -79,6 +79,10 @@ const matMason=k=>{ if(!masonMat.has(k)) masonMat.set(k,new THREE.MeshStandardMa
 const hiMat=steelMat(0xff9500,{emissive:0xff9500,emissiveIntensity:.5,roughness:.4,clippingPlanes:clips});
 const matCache=new Map();
 const matOf=c=>{ if(!matCache.has(c)) matCache.set(c,steelMat(c,{clippingPlanes:clips})); return matCache.get(c); };
+// Bayangan halus (AO), lihat look.js. Dihitung pada resolusi CSS (separuh buffer di layar retina) supaya ringan.
+const ao=createAO(renderer,scene,camera,clips);
+let aoOn=!matchMedia('(max-width: 980px)').matches;
+try{ const v=localStorage.getItem('atlas-tulangan-ao'); if(v!==null) aoOn=v==='1'; }catch(e){}
 const zoneCache=new Map();
 const zoneMat=c=>{ if(!zoneCache.has(c)) zoneCache.set(c,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.09,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:clips})); return zoneCache.get(c); };
 
@@ -290,7 +294,7 @@ const pasalTxt=p=>p==='praktik'?'Praktik umum, bukan pasal SNI':/^(Pasal|Tabel)\
 let dirty=2; function invalidate(){ dirty=2; }
 controls.addEventListener('change',invalidate);
 // devicePixelRatio bisa berubah setelah halaman dimuat (pindah monitor, zoom, tab dibuka di latar), jadi selalu baca ulang
-function resize(){ const w=view.clientWidth,h=view.clientHeight; if(!w||!h) return; renderer.setPixelRatio(Math.min(2,window.devicePixelRatio)); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(fitPending&&model) fitCamera(); invalidate(); }
+function resize(){ const w=view.clientWidth,h=view.clientHeight; if(!w||!h) return; renderer.setPixelRatio(Math.min(2,window.devicePixelRatio)); renderer.setSize(w,h,false); { const pr=renderer.getPixelRatio(); ao.setSize(Math.round(w*pr),Math.round(h*pr)); } camera.aspect=w/h; camera.updateProjectionMatrix(); if(fitPending&&model) fitCamera(); invalidate(); }
 // Selama panel kiri atau kanan bergeser, kanvas cukup direntangkan oleh CSS. Ukuran buffer WebGL baru diubah sekali
 // setelah animasi selesai; mengubahnya di setiap frame animasi adalah sumber patah-patah saat panel dibuka.
 let rzT=0; new ResizeObserver(()=>{ clearTimeout(rzT); if(document.body.classList.contains('panel-anim')) rzT=setTimeout(resize,60); else resize(); }).observe(view);
@@ -401,7 +405,7 @@ function flyStep(dt){
 let lastErr='';
 renderer.setAnimationLoop(()=>{ try{ const dt=Math.min(clock.getDelta(),0.1), now=performance.now(); if(homeOn) return; tweenStep(now); seqTick(now);
     if(fly.on){ flyStep(dt); dirty=2; } else controls.update();
-    if(seq.tw||dirty>0){ renderer.render(scene,camera); drawLabels(); if(dirty>0) dirty--; } }
+    if(seq.tw||dirty>0){ renderer.render(scene,camera); if(aoOn) ao.renderOnCanvas(renderer); drawLabels(); if(dirty>0) dirty--; } }
   catch(err){ if(String(err)!==lastErr){ lastErr=String(err); console.error('Gagal merender frame:',err); } } });
 
 /* ===== UI ===== */
@@ -675,6 +679,8 @@ cutDual.addEventListener('pointerup',cutEnd); cutDual.addEventListener('pointerc
 const syncSliders=()=>{ const v=V(); for(const k of ['xray','cut0','cut','explode']) document.getElementById(k).value=v[k]; paintCut(); };
 bindRange('xray','xray'); bindRange('explode','explode');
 document.getElementById('labelsOn').onchange=e=>{state.view.labels=e.target.checked; invalidate();};
+{ const el=document.getElementById('aoOn'); el.checked=aoOn;
+  el.onchange=e=>{ aoOn=e.target.checked; try{ localStorage.setItem('atlas-tulangan-ao',aoOn?'1':'0'); }catch(_){} invalidate(); }; }
 document.getElementById('resetCam').onclick=fitCamera;
 
 /* ===== tautan berbagi: komponen, sistem rangka, parameter yang diubah, dan lapisan disimpan di URL ===== */
@@ -770,6 +776,6 @@ if(sharedOpen) setTimeout(()=>toast('Membuka model dari tautan berbagi.'),300);
 window.addEventListener('hashchange',()=>{ const h=(location.hash||'').slice(1);
   if(COMPS[h]){ if(h!==state.comp){ if(h==='gabungan'&&state.comp!=='gabungan') lastComp=state.comp; state.comp=h; renderNav(); update(true); } showHome(false); }
   else if(isHomeHash(h)) showHome(true); });
-window.__atlas={state,update,camera,controls,get cutRange(){return cutRange;},showHome,get homeOn(){return homeOn;},home,get timing(){return timing;},get labels(){return labels.map(L=>({t:L.t,group:L.follow||L._g||'beton'}));},get pickables(){return pickables;},COMPS,
+window.__atlas={state,update,camera,controls,ao,renderer,get cutRange(){return cutRange;},showHome,get homeOn(){return homeOn;},home,get timing(){return timing;},get labels(){return labels.map(L=>({t:L.t,group:L.follow||L._g||'beton'}));},get pickables(){return pickables;},COMPS,
   // kait pengujian: memajukan animasi urutan tanpa menunggu frame (berguna saat tab di latar)
   seq:{state:seq,tick:t=>{ tweenStep(t); seqTick(t); },open:seqOpen,close:seqClose,go:seqGo,get staged(){return staged;}}};
