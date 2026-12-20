@@ -1,4 +1,6 @@
-"""Menerbitkan Atlas Struktur ke GitHub Pages.
+"""Menerbitkan Atlas Struktur ke Vercel (dan GitHub Pages).
+
+Vercel memantau repo reinhardtmm/Simple-Structure dan membangun ulang situs setiap kali cabang main berubah.
 
 Isi folder atlas-tulangan pada commit sumber (bawaan: master) dijadikan satu commit baru di atas commit terbitan
 terakhir (remote 'pages', cabang main), lalu didorong sebagai fast-forward. Riwayat yang sudah terbit tidak pernah
@@ -20,7 +22,8 @@ import tempfile
 PREFIX = 'atlas-tulangan'
 REMOTE, CABANG, LOKAL = 'pages', 'main', 'publikasi'
 KECUALI = ['CLAUDE.md']   # catatan pengembang: memuat asal-usul rujukan luar negeri, jadi tidak diterbitkan
-SITUS = 'https://reinhardtmm.github.io/Simple-Structure/'
+SITUS = 'https://atlas-struktur.vercel.app/'
+SITUS_LAMA = 'https://reinhardtmm.github.io/Simple-Structure/'   # GitHub Pages, masih aktif selama masa peralihan
 
 
 def git(*args, env=None, input=None):
@@ -31,7 +34,7 @@ def git(*args, env=None, input=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Terbitkan Atlas Struktur ke GitHub Pages.')
+    ap = argparse.ArgumentParser(description='Terbitkan Atlas Struktur ke Vercel.')
     ap.add_argument('--dari', default='master', help='commit atau cabang sumber (bawaan: master)')
     ap.add_argument('--pesan', help='pesan commit terbitan (bawaan: pesan commit sumber)')
     ap.add_argument('--coba', action='store_true', help='tampilkan saja, jangan mendorong')
@@ -77,7 +80,7 @@ def main():
         return
     git('branch', '-f', LOKAL, baru)
     git('push', REMOTE, f'{LOKAL}:{CABANG}')
-    print(f'Terbit. GitHub Pages biasanya diperbarui dalam satu menit: {SITUS}')
+    print(f'Terbit. Vercel biasanya diperbarui dalam satu menit: {SITUS}')
 
 
 if __name__ == '__main__':
