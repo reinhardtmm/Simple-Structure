@@ -35,6 +35,25 @@ async def main():
                 await pg.click('#tabs button[data-tab=gambar]'); await pg.wait_for_timeout(300)
                 await pg.screenshot(path=f'tools/shots/{c}_{sysn}_gambar.png')
                 await pg.click('#tabs button[data-tab=param]')
+        # setiap preset mode gabungan di kedua sistem: pemeriksaan gagal, error, dan jumlah batang di ekspor
+        if 'gabungan' in comps:
+            await pg.goto('http://localhost:8765/index.html#gabungan'); await pg.evaluate("localStorage.clear()")
+            await pg.reload(); await pg.wait_for_timeout(1200)
+            ids = await pg.evaluate("[...document.querySelectorAll('#presetMenu [data-preset]')].map(e=>e.dataset.preset)")
+            for sysn in ['SRPMK','SRPMB']:
+                await pg.click(f'#sysSeg button[data-sys={sysn}]'); await pg.wait_for_timeout(600)
+                for pid in ids:
+                    await pg.click('#presetBtn'); await pg.click(f'#presetMenu [data-preset="{pid}"]'); await pg.wait_for_timeout(900)
+                    ex = await pg.evaluate("(()=>{ const A=__atlas, n=A.pickables.filter(o=>{ for(let p=o;p;p=p.parent) if(!p.visible) return false; return true; }).length, s=A.export.build(false).stats; return [n,s.bars]; })()")
+                    if ex[0]!=ex[1]: errs.append(f'ekspor gabungan/{pid} {sysn}: {ex[1]} batang di berkas, {ex[0]} di layar')
+                    await pg.screenshot(path=f'tools/shots/gabungan-{pid}_{sysn}_3d.png')
+                    await pg.click('#tabs button[data-tab=cek]'); await pg.wait_for_timeout(200)
+                    txt = await pg.inner_text('#pane-cek .sum')
+                    fails = await pg.evaluate("[...document.querySelectorAll('#pane-cek .chk.bad .t')].map(e=>e.textContent+': '+e.nextElementSibling.textContent)")
+                    print('gabungan/'+pid, sysn, txt, fails)
+                    await pg.click('#tabs button[data-tab=gambar]'); await pg.wait_for_timeout(300)
+                    await pg.screenshot(path=f'tools/shots/gabungan-{pid}_{sysn}_gambar.png')
+                    await pg.click('#tabs button[data-tab=param]')
         print('\n'.join(errs) or 'no errors')
         await b.close()
 asyncio.run(main())

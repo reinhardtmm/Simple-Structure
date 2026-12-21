@@ -43,7 +43,7 @@ function dodge(list,obs,d,dO,w){
 const gaps=a=>a.slice(1).map((v,i)=>v-a[i]);
 
 export default {
-  id:'rakit', name:'Fondasi rakit', sysDependent:true, noCombo:true,
+  id:'rakit', name:'Fondasi rakit', sysDependent:true,
   refExtra:', serta SNI 8460:2017 untuk perancangan geoteknik (daya dukung dan penurunan tanah tidak dihitung di sini)',
   defaults:{
     SRPMB:{nx:2,nz:2,Lx:5000,Lz:5000,ov:800,h:600,bc:450,db:16,sb:150,dt:16,st:150,amin:'semua',mt:'bawah',tb:false,nc:4,dbc:19,dsc:10,sc:150,kait:90,dk:13,sk:1000,fc:25,fy:420,cover:75,atas:'tanah',coverT:50},

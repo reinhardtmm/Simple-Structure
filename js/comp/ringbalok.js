@@ -12,7 +12,7 @@ import {COL,fmt,spread,turtle,hoop2D,lift3D,bentBar,bataWall,BATA,BATA_OPTS,MAT,
      Ukuran, tulangan, dan panjang tumpuan di sini adalah praktik umum, sehingga ditandai 'praktik' dan tidak dinilai lolos/gagal. */
 const CV=15, PED='Pedoman teknis rumah tahan gempa 2006 (kutipan sekunder)';
 export default {
-  id:'ringbalok', name:'Ring balok dan lintel', sysDependent:false, noCombo:true, std:'Persyaratan PU',
+  id:'ringbalok', name:'Ring balok dan lintel', sysDependent:false, std:'Persyaratan PU',
   ref:REF_PRAKTIS+' Ketentuan balok lintel di atas bukaan diambil dari Pedoman Teknis Rumah dan Bangunan Gedung Tahan Gempa (Ditjen Cipta Karya, 2006) lewat kutipan sekunder; ukurannya praktik umum.', checkNote:NOTE_PRAKTIS,
   defaults:{ALL:{L:3000,Hd:3000,bk:150,jenis:'M-5a',br:120,hr:150,db:10,ds:8,s:150,wo:900,sill:0,ho:2100,xo:1050,hl:150,ujung:'kolom',tum:200}},
   schema:[

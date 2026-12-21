@@ -7,7 +7,7 @@ import {COL,fmt,up50,spread,turtle,asPerM,devLen,checker} from '../core.js';
    terpotong di tepi bukaan, memperpanjangnya sejauh ℓd, dan memasang tulangan diagonal di sudut adalah praktik pendetailan
    umum, sehingga pemeriksaannya ditandai 'praktik'. Syarat pelat dasarnya sama dengan pelat.js. */
 export default {
-  id:'pelatbukaan', name:'Pelat dengan bukaan', sysDependent:false, noCombo:true,
+  id:'pelatbukaan', name:'Pelat dengan bukaan', sysDependent:false,
   defaults:{ALL:{Lx:3000,Ly:4000,h:120,bw:300,hbm:450,ax:700,az:700,ox:1150,oz:1650,dbx:10,sx:150,dby:10,sy:150,dt:10,st:200,ntx:3,ntz:3,dd:13,cover:20,fc:25,fy:420}},
   schema:[
     ['Geometri panel',[{k:'Lx',label:'Bentang bersih arah x',unit:'mm',min:2000,max:8000,step:100},{k:'Ly',label:'Bentang bersih arah z',unit:'mm',min:2000,max:10000,step:100},{k:'h',label:'Tebal pelat h',unit:'mm',min:90,max:300,step:10},{k:'bw',label:'Lebar balok tepi',unit:'mm',min:200,max:600,step:25},{k:'hbm',label:'Tinggi balok tepi',unit:'mm',min:250,max:900,step:25}]],
