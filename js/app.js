@@ -23,6 +23,7 @@ import rakit from './comp/rakit.js';
 import gabungan from './comp/gabungan.js';
 import { initHome } from './home.js';
 import { applyLook, steelMat, RIB_PITCH, createAO } from './look.js';
+import { buildExport, toGLB, disposeExport, download, mb, openAR } from './export3d.js';
 
 // Dikelompokkan menurut jenis elemen; di setiap kelompok elemen praktis didahulukan, lalu elemen struktur.
 // Mode gabungan tidak masuk kelompok mana pun: tombolnya ada di bawah daftar, dan saat aktif panel kiri berubah menjadi toggle.
@@ -202,7 +203,7 @@ function build3D(m){
   m.concrete.forEach(c=>{ const mesh=concreteMesh(c); if(c.stage!=null){ mesh.userData.stage=c.stage; mesh.userData.pour=true; staged.push(mesh); } G(c.layer||'beton').add(mesh); });
   (m.zones||[]).forEach(z=>G('zona').add(boxMesh(z.box,zoneMat(z.color),false)));
   geoOld=geoNew; geoNew=new Map();
-  m.bars.forEach(b=>{ const mesh=tube(b.pts,b.d,matOf(b.color)); mesh.userData={info:b.info,base:mesh.material}; if(b.stage!=null){ mesh.userData.stage=b.stage; staged.push(mesh); } pickables.push(mesh); G(b.layer).add(mesh); });
+  m.bars.forEach(b=>{ const mesh=tube(b.pts,b.d,matOf(b.color)); mesh.userData={info:b.info,base:mesh.material,pts:b.pts,d:b.d}; if(b.stage!=null){ mesh.userData.stage=b.stage; staged.push(mesh); } pickables.push(mesh); G(b.layer).add(mesh); });
   for(const [k,g] of geoOld) if(!geoNew.has(k)) geoSpare.set(k,g); geoOld=new Map();
   for(const [k,g] of geoSpare){ if(geoSpare.size<=2500) break; g.dispose(); geoSpare.delete(k); }
   labels=m.labels||[];
@@ -380,7 +381,7 @@ function setFly(on){
 flyBtn.onclick=()=>setFly(!fly.on);
 const MOVE={KeyW:1,KeyA:1,KeyS:1,KeyD:1,KeyQ:1,KeyE:1,Space:1,ArrowUp:1,ArrowDown:1,ArrowLeft:1,ArrowRight:1,ShiftLeft:1,ShiftRight:1};
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||homeOn||isTyping(e.target)) return;
+  if(e.ctrlKey||e.metaKey||e.altKey||homeOn||isTyping(e.target)||e.target.closest?.('dialog')) return;
   if(e.code==='KeyF'){ setFly(!fly.on); return; }
   if(!fly.on){ if(seq.on&&(e.code==='ArrowRight'||e.code==='ArrowLeft')){ seq.playing=false; seqGo(seq.step+(e.code==='ArrowRight'?1:-1),e.code==='ArrowRight'); e.preventDefault(); } return; }
   if(e.code==='Escape'){ setFly(false); return; }
@@ -683,6 +684,30 @@ document.getElementById('labelsOn').onchange=e=>{state.view.labels=e.target.chec
   el.onchange=e=>{ aoOn=e.target.checked; try{ localStorage.setItem('atlas-tulangan-ao',aoOn?'1':'0'); }catch(_){} invalidate(); }; }
 document.getElementById('resetCam').onclick=fitCamera;
 
+/* ===== ekspor model 3D dan AR (export3d.js): yang diekspor adalah yang tampil di layar ===== */
+const activeCut=()=>clips.filter(p=>Math.abs(p.constant)<1e5);
+function exportModel(usdz){
+  const c=COMPS[state.comp];
+  return buildExport({root,planes:activeCut(),tubeGeo,usdz,name:`Atlas Struktur: ${c.name}`,labelOf:k=>layerDefs.find(L=>L.k===k)?.label||k});
+}
+const exportBase=()=>{ const c=COMPS[state.comp]; return `atlas-struktur-${c.id}${c.sysDependent?'-'+state.sys.toLowerCase():''}`; };
+let lastExport=null;  // ukuran dan waktu ekspor terakhir, untuk diagnosis lewat window.__atlas.export
+document.getElementById('dl3dBtn').onclick=async e=>{
+  const b=e.currentTarget; b.blur(); if(b.disabled) return; b.disabled=true; const t=b.textContent; b.textContent='Menyiapkan...';
+  try{
+    await new Promise(r=>setTimeout(r,20));  // supaya teks tombol sempat tergambar sebelum pekerjaan berat
+    const T0=performance.now(), {group,stats}=exportModel(false), T1=performance.now(), buf=await toGLB(group); disposeExport(group);
+    lastExport={...stats,build:T1-T0,ms:performance.now()-T0,glbBytes:buf.byteLength};
+    download(buf,exportBase()+'.glb','model/gltf-binary');
+    toast(`Model 3D diunduh (GLB, ${mb(buf.byteLength)}, ${stats.bars.toLocaleString('id-ID')} batang)${activeCut().length?', terpotong sesuai slider Potong':''}. Label tidak ikut.`);
+  }catch(err){ console.warn('Ekspor 3D gagal:',err); toast('Model 3D gagal dibuat. Coba lagi.'); }
+  finally{ b.disabled=false; b.textContent=t; }
+};
+document.getElementById('arBtn').onclick=e=>{ e.currentTarget.blur(); if(fly.on) setFly(false); if(seq.playing){ seq.playing=false; renderSeqUI(); }
+  openAR({make:exportModel,base:exportBase(),title:COMPS[state.comp].name,dir:camera.position.clone().sub(controls.target).toArray(),onDone:s=>{ lastExport=s; }})
+    .catch(err=>{ console.warn('AR gagal:',err); document.getElementById('arStage').innerHTML='<p class="ar-load">Model gagal dibuat. Tutup dialog ini lalu coba lagi.</p>'; }); };
+document.getElementById('arX').onclick=()=>document.getElementById('arDlg').close();
+
 /* ===== tautan berbagi: komponen, sistem rangka, parameter yang diubah, dan lapisan disimpan di URL ===== */
 const b64e=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
@@ -742,7 +767,7 @@ const togglePanel=k=>setPanel(k,document.body.classList.contains(PANELS[k].cls))
 document.getElementById('tglNav').onclick=()=>togglePanel('nav');
 document.getElementById('tglSide').onclick=()=>togglePanel('side');
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey||homeOn||isTyping(e.target)) return;
+  if(e.ctrlKey||e.metaKey||e.altKey||homeOn||isTyping(e.target)||e.target.closest?.('dialog')) return;
   if(e.key==='[') togglePanel('nav'); else if(e.key===']') togglePanel('side');
 });
 try{ const ly=JSON.parse(localStorage.getItem('atlas-tulangan-layout')||'null'); if(ly){ setPanel('nav',ly.nav!==false,false); setPanel('side',ly.side!==false,false); } }catch(e){}
@@ -776,6 +801,6 @@ if(sharedOpen) setTimeout(()=>toast('Membuka model dari tautan berbagi.'),300);
 window.addEventListener('hashchange',()=>{ const h=(location.hash||'').slice(1);
   if(COMPS[h]){ if(h!==state.comp){ if(h==='gabungan'&&state.comp!=='gabungan') lastComp=state.comp; state.comp=h; renderNav(); update(true); } showHome(false); }
   else if(isHomeHash(h)) showHome(true); });
-window.__atlas={state,update,camera,controls,ao,renderer,get cutRange(){return cutRange;},showHome,get homeOn(){return homeOn;},home,get timing(){return timing;},get labels(){return labels.map(L=>({t:L.t,group:L.follow||L._g||'beton'}));},get pickables(){return pickables;},COMPS,
+window.__atlas={state,update,export:{build:exportModel,toGLB,get last(){return lastExport;}},camera,controls,ao,renderer,get cutRange(){return cutRange;},showHome,get homeOn(){return homeOn;},home,get timing(){return timing;},get labels(){return labels.map(L=>({t:L.t,group:L.follow||L._g||'beton'}));},get pickables(){return pickables;},COMPS,
   // kait pengujian: memajukan animasi urutan tanpa menunggu frame (berguna saat tab di latar)
   seq:{state:seq,tick:t=>{ tweenStep(t); seqTick(t); },open:seqOpen,close:seqClose,go:seqGo,get staged(){return staged;}}};

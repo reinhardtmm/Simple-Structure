@@ -25,6 +25,9 @@ async def main():
                     if dis: break
                     await pg.click('#sysSeg button[data-sys=SRPMB]'); await pg.wait_for_timeout(900)
                 await pg.screenshot(path=f'tools/shots/{c}_{sysn}_3d.png')
+                # ekspor 3D: jumlah batang di berkas harus sama dengan batang yang tampil
+                ex = await pg.evaluate("(()=>{ const A=__atlas, n=A.pickables.filter(o=>{ for(let p=o;p;p=p.parent) if(!p.visible) return false; return true; }).length, s=A.export.build(false).stats; return [n,s.bars]; })()")
+                if ex[0]!=ex[1]: errs.append(f'ekspor {c} {sysn}: {ex[1]} batang di berkas, {ex[0]} di layar')
                 await pg.click('#tabs button[data-tab=cek]'); await pg.wait_for_timeout(200)
                 txt = await pg.inner_text('#pane-cek .sum')
                 fails = await pg.evaluate("[...document.querySelectorAll('#pane-cek .chk.bad .t')].map(e=>e.textContent+': '+e.nextElementSibling.textContent)")
