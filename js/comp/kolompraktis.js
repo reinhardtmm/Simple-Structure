@@ -17,7 +17,7 @@ export default {
   ],
   teori:{
     common:`<h3>Kolom praktis</h3><p>Kolom praktis adalah kolom beton bertulang kecil yang mengurung pasangan bata. Kolom ini tidak dirancang memikul beban balok atau pelat seperti kolom struktur. Tugasnya mengikat dinding agar tidak runtuh keluar bidang saat gempa, bersama sloof di bawah dan ring balok di atas.</p><ul><li><b>Dicor setelah bata dipasang.</b> Ujung pasangan bata dibuat bergigi, lalu bekisting dipasang dan kolom dicor. Beton mengisi celah gigi sehingga kolom dan dinding terkunci.</li><li><b>Angkur</b> dipasang di siar datar setiap beberapa lapis dan dikaitkan ke tulangan kolom.</li><li><b>Di sudut dan pertemuan T</b>, kolom praktis wajib ada karena di titik inilah dinding yang tegak lurus saling menahan.</li><li><b>Bedanya dengan kolom struktur</b>: kolom struktur dihitung terhadap beban aksial dan momen, memakai tulangan yang lebih besar, dan detailingnya diatur SNI 2847:2019. Bila sebuah kolom menumpu balok atau pelat, kolom itu harus didesain sebagai kolom struktur.</li></ul>`,
-    ALL:`<h4>Syarat utama</h4><ul><li>Ukuran 15 × 15 cm, 4 tulangan diameter 10 mm, begel diameter 8 mm berjarak 15 cm, selimut 1,5 cm <span class="pasal">${PU}</span>.</li><li>Ujung begel ditekuk 135° sepanjang paling sedikit 5 cm <span class="pasal">${PU}</span>.</li><li>Tulangan kolom diteruskan ke sloof dan ring balok dengan panjang paling pendek 40 kali diameter atau 40 cm <span class="pasal">${PU}</span>.</li><li>Angkur diameter 10 mm, panjang paling sedikit 40 cm, setiap 6 lapis bata <span class="pasal">${PU}</span>.</li><li>Jarak antar kolom paling jauh 3 m dan luas dinding di antaranya paling besar 9 m² <span class="pasal">${PU}</span>.</li></ul><div class="box">Ganti pertemuan dinding ke sudut atau T, lalu buka potongan horizontal di tab Gambar untuk melihat bagaimana angkur masuk ke tiap dinding.</div>`
+    ALL:`<h4>Syarat utama</h4><ul><li>Ukuran 15 × 15 cm, 4 tulangan diameter 10 mm, begel diameter 8 mm berjarak 15 cm, selimut 1,5 cm. Angka ini diambil dari ringkasan sekunder buku saku PU, jadi diperlakukan sebagai praktik umum <span class="pasal">praktik umum</span>.</li><li>Ujung begel ditekuk 135° sepanjang paling sedikit 5 cm <span class="pasal">${PU}</span>.</li><li>Tulangan kolom diteruskan ke sloof dan ring balok dengan panjang paling pendek 40 kali diameter atau 40 cm <span class="pasal">${PU}</span>.</li><li>Angkur diameter 10 mm, panjang paling sedikit 40 cm, setiap 6 lapis bata <span class="pasal">${PU}</span>.</li><li>Jarak antar kolom paling jauh 3 m dan luas dinding di antaranya paling besar 9 m² <span class="pasal">${PU}</span>.</li></ul><div class="box">Ganti pertemuan dinding ke sudut atau T, lalu buka potongan horizontal di tab Gambar untuk melihat bagaimana angkur masuk ke tiap dinding.</div>`
   },
   build(p){
     const {H,bk,dbk,dsk,sk,joint,Lw,nAng,La,dAng,bs,hs,br,hr}=p;
@@ -60,14 +60,14 @@ export default {
     const labels=[{p:[0,H+hr+80,0],t:`kolom praktis ${bk} × ${bk}`},...(tooth?[{p:[h2+20,wall0.courseY(1)+bt.t/2,T/2+10],t:'gigi bata',c:'lap'}]:[]),...(ys.length?[{p:[h2+La*0.5,yA0+40,0],t:`angkur tiap ${nAng} lapis`,c:'conf'}]:[])];
     // pemeriksaan
     const {C,add}=checker();
-    add(bk>=150,'Ukuran kolom praktis',`${bk} × ${bk} mm ≥ 150 × 150 mm`,PU);
+    add(bk>=150,'Ukuran kolom praktis',`${bk} × ${bk} mm ≥ 150 × 150 mm (ringkasan sekunder buku saku PU)`,'praktik');
     add(bk>=T,'Kolom terhadap tebal dinding',`sisi kolom ${bk} mm ≥ tebal dinding ${fmt(T)} mm`,'praktik');
-    add(dbk>=10,'Tulangan memanjang',`4D${dbk}, paling sedikit 4 batang diameter 10 mm`,PU);
-    add(dsk>=8&&sk<=150,'Sengkang',`D${dsk}-${sk}: diameter ≥ 8 mm dan jarak ≤ 150 mm`,PU);
+    add(dbk>=10,'Tulangan memanjang',`4D${dbk}, paling sedikit 4 batang diameter 10 mm (ringkasan sekunder buku saku PU)`,'praktik');
+    add(dsk>=8&&sk<=150,'Sengkang',`D${dsk}-${sk}: diameter ≥ 8 mm dan jarak ≤ 150 mm (ringkasan sekunder buku saku PU)`,'praktik');
     add(true,'Kait sengkang',`135° dengan panjang ${fmt(ext)} mm ≥ 50 mm`,PU);
     add(true,'Tulangan ke sloof dan ring',`dibengkokkan ${fmt(Lb)} mm = maks(40db; 400 mm)`,PU);
     add(dAng>=10&&La>=400&&(bt.ringan?sA<=450:nAng<=6),'Angkur ke dinding',`D${dAng}, panjang ${La} mm, tiap ${nAng} lapis (${fmt(sA)} mm) ke ${sides.length} dinding`,PU);
-    add(null,'Selimut beton',`${CV} mm. Persyaratan PU menyebut 1,5 cm; dinding biasanya diplester sehingga selimut ikut terlindung`,PU);
+    add(null,'Selimut beton',`${CV} mm. Ringkasan sekunder buku saku PU menyebut 1,5 cm; dinding biasanya diplester sehingga selimut ikut terlindung`,'praktik');
     add(tooth?true:null,'Gigi pasangan bata',tooth?`lapis berselang menjorok ${tooth} mm ke dalam kolom`:'bata ringan umumnya tidak dibuat bergigi; andalkan angkur','praktik');
     add(null,'Kolom praktis atau kolom struktur','kolom ini tidak boleh menumpu balok atau pelat. Bila menumpu, desain sebagai kolom struktur (SNI 2847:2019 Pasal 10 atau 18)','praktik');
     const views=[

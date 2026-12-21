@@ -12,7 +12,7 @@ export default {
   ],
   teori:{
     common:`<h3>Sloof praktis</h3><p>Sloof praktis adalah balok beton bertulang kecil di atas fondasi menerus, biasanya fondasi batu kali, tepat di bawah dinding bata. Sloof meratakan beban dinding ke fondasi, menjadi dudukan kolom praktis, dan mengikat kaki dinding agar bergerak bersama saat gempa.</p><ul><li><b>Angkur sloof</b> ditanam di pasangan batu kali dan masuk ke sloof, sehingga sloof tidak bergeser di atas fondasi.</li><li><b>Stek kolom praktis</b> dipasang saat sloof dicor. Ujung bawahnya dibengkokkan masuk ke sloof, dan bagian atasnya nanti disambung atau diteruskan menjadi tulangan kolom.</li><li>Karena bersentuhan dengan tanah, sloof memerlukan selimut yang lebih tebal dari kolom praktis.</li></ul><h4>Sloof praktis dan sloof struktur</h4><p>Sloof struktur (tie beam) mengikat fondasi telapak atau pile cap pada gedung beton bertulang, menahan gaya tarik dan tekan akibat gempa, dan detailingnya diatur SNI 2847:2019 Pasal 18.13.3. Sloof praktis tidak dihitung terhadap gaya tersebut; ukurannya mengikuti persyaratan bangunan sederhana. Bila sloof menumpu kolom struktur atau mengikat fondasi telapak, gunakan sloof struktur.</p>`,
-    ALL:`<h4>Syarat utama</h4><ul><li>Ukuran paling kecil 15 × 20 cm dengan tulangan utama diameter 10 mm dan begel diameter 8 mm berjarak 15 cm <span class="pasal">${PU}</span>.</li><li>Ujung begel ditekuk 135° sepanjang paling sedikit 5 cm <span class="pasal">${PU}</span>.</li><li>Angkur besi diameter 10 mm dari fondasi ke sloof dengan jarak paling jauh 1 m <span class="pasal">${PU}</span>.</li><li>Tulangan kolom dibengkokkan ke dalam sloof sepanjang paling sedikit 40 kali diameter atau 40 cm <span class="pasal">${PU}</span>.</li><li>Selimut beton yang dicor dengan cetakan dan bersentuhan dengan tanah: 40 mm untuk tulangan D16 ke bawah <span class="pasal">SNI 2847:2019 Tabel 20.6.1.3.1</span>.</li></ul><div class="box">Bandingkan dengan Sloof struktur di kelompok yang sama: ukuran, tulangan, dan cara pengangkurannya berbeda karena perannya berbeda.</div>`
+    ALL:`<h4>Syarat utama</h4><ul><li>Ukuran paling kecil 15 × 20 cm dengan tulangan utama diameter 10 mm dan begel diameter 8 mm berjarak 15 cm. Angka ini diambil dari ringkasan sekunder buku saku PU, jadi diperlakukan sebagai praktik umum <span class="pasal">praktik umum</span>.</li><li>Ujung begel ditekuk 135° sepanjang paling sedikit 5 cm <span class="pasal">${PU}</span>.</li><li>Angkur besi diameter 10 mm dari fondasi ke sloof dengan jarak paling jauh 1 m <span class="pasal">${PU}</span>.</li><li>Tulangan kolom dibengkokkan ke dalam sloof sepanjang paling sedikit 40 kali diameter atau 40 cm <span class="pasal">${PU}</span>.</li><li>Selimut beton yang dicor dengan cetakan dan bersentuhan dengan tanah: 40 mm untuk tulangan D16 ke bawah <span class="pasal">SNI 2847:2019 Tabel 20.6.1.3.1</span>.</li></ul><div class="box">Bandingkan dengan Sloof struktur di kelompok yang sama: ukuran, tulangan, dan cara pengangkurannya berbeda karena perannya berbeda.</div>`
   },
   build(p){
     const {L,b,h,db,ds,s,cover,bk,angS,angE,dAng,a,B,hf}=p;
@@ -44,9 +44,9 @@ export default {
     const labels=[{p:[L/2,60,b/2],t:`sloof ${b} × ${h}`},{p:[L*0.3,-h-hf/2,B/2],t:'fondasi batu kali'},{p:[-bk/2,hk+60,0],t:'stek kolom praktis'},{p:[xa[1]??xa[0],-h-angE-60,0],t:`angkur tiap ${fmt(xa.length>1?xa[1]-xa[0]:angS)} mm`,c:'conf'}];
     const {C,add}=checker();
     const sAct=xa.length>1?xa[1]-xa[0]:0;
-    add(b>=150&&h>=200,'Ukuran sloof',`${b} × ${h} mm ≥ 150 × 200 mm`,PU);
-    add(db>=10,'Tulangan utama',`4D${db}, diameter ≥ 10 mm`,PU);
-    add(ds>=8&&s<=150,'Sengkang',`D${ds}-${s}: diameter ≥ 8 mm dan jarak ≤ 150 mm`,PU);
+    add(b>=150&&h>=200,'Ukuran sloof',`${b} × ${h} mm ≥ 150 × 200 mm (ringkasan sekunder buku saku PU)`,'praktik');
+    add(db>=10,'Tulangan utama',`4D${db}, diameter ≥ 10 mm (ringkasan sekunder buku saku PU)`,'praktik');
+    add(ds>=8&&s<=150,'Sengkang',`D${ds}-${s}: diameter ≥ 8 mm dan jarak ≤ 150 mm (ringkasan sekunder buku saku PU)`,'praktik');
     add(true,'Kait sengkang',`135° dengan panjang ${fmt(ext)} mm ≥ 50 mm`,PU);
     add(cover>=40,'Selimut beton (bersentuhan dengan tanah)',`${cover} mm ≥ 40 mm`,'Tabel 20.6.1.3.1');
     add(dAng>=10&&sAct<=1000+0.5,'Angkur sloof ke fondasi',`D${dAng} tiap ${fmt(sAct)} mm. Syarat: diameter ≥ 10 mm, jarak ≤ 1.000 mm`,PU);

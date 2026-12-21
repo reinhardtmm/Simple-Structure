@@ -13,8 +13,8 @@ export const up5 = v=>Math.ceil(v/5-1e-9)*5, up50 = v=>Math.ceil(v/50-1e-9)*50, 
 export const linspace=(a,b,n)=> n<=1?[(a+b)/2]:Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
 export const beta1 = fc => fc<=28?0.85:Math.max(0.65,0.85-0.05*(fc-28)/7);
 // Faktor posisi pengecoran ψt: 1,3 bila beton segar di bawah tulangan horizontal lebih dari PSI_BATAS.
-// Tabel 25.4.2.4 SNI 2847:2019 (halaman 568) tercetak 30 mm, yang diduga salah cetak: 18.8.5.3 di SNI yang sama dan
-// Pasal 12.2.4(a) SNI 2847:2013 memakai 300 mm. Ralat resmi BSN tidak ditemukan. Ubah di sini bila ada kepastian.
+// Tabel 25.4.2.4 SNI 2847:2019 (halaman 568) tercetak 30 mm. Pemilik proyek memutuskan (21 Desember 2026) bahwa angka itu
+// salah cetak, karena 18.8.5.3 di SNI yang sama dan Pasal 12.2.4(a) SNI 2847:2013 memakai 300 mm. Ralat resmi BSN tidak ditemukan.
 export const PSI_BATAS=300;
 export const psiOf=bawah=>bawah>PSI_BATAS?1.3:1;
 // ℓd Tabel 25.4.2.2. Baris pertama (lain = false) hanya boleh dipakai bila selimut ≥ db dan salah satu syarat ini terpenuhi:

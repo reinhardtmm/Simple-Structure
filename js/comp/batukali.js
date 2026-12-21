@@ -54,9 +54,9 @@ export default {
       {p:[0,hs+40,z1],t:'sloof praktis'},{p:[-W/2-300,mt+40,z1],t:'muka tanah',follow:'tanah'},{p:[W/2-ruang/2,mt-150,z1],t:'urugan kembali',c:'lap',follow:'tanah'}];
     const {C,add}=checker();
     const sAct=za.length>1?za[1]-za[0]:0;
-    add(deep>=600,'Kedalaman dasar pasangan dari muka tanah',`${fmt(deep)} mm ≥ 600 mm`,'Buku saku PU rumah sederhana');
-    add(a>=300,'Lebar atas',`${a} mm ≥ 300 mm`,'Buku saku PU rumah sederhana');
-    add(B>=600,'Lebar bawah',`${B} mm ≥ 600 mm`,'Buku saku PU rumah sederhana');
+    add(deep>=600,'Kedalaman dasar pasangan dari muka tanah',`${fmt(deep)} mm, lazimnya ≥ 600 mm (ringkasan sekunder buku saku PU)`,'praktik');
+    add(a>=300,'Lebar atas',`${a} mm, lazimnya ≥ 300 mm (ringkasan sekunder buku saku PU)`,'praktik');
+    add(B>=600,'Lebar bawah',`${B} mm, lazimnya ≥ 600 mm (ringkasan sekunder buku saku PU)`,'praktik');
     add(a>=bs,'Dudukan sloof',`lebar atas ${a} mm ≥ lebar sloof ${bs} mm`,'praktik');
     add(slope>=60,'Kemiringan sisi fondasi',`${fmt(slope,1)}° terhadap horizontal, lazimnya ≥ 60°`,'praktik');
     add(size>=150&&size<=250,'Ukuran batu',`${size} mm, lazimnya 150 sampai 250 mm`,'praktik');
