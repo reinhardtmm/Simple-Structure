@@ -71,7 +71,7 @@ export default {
     const {C,add}=checker();
     add(cover>=75,'Selimut beton',`${cover} mm ≥ 75 mm`,'Tabel 20.6.1.3.1');
     add(d>=300,'Tinggi efektif pile cap',`d = ${fmt(d)} mm ≥ 300 mm`,'Pasal 13.4.2.1');
-    add(sp>=2.5*D,'Jarak antar tiang',`${fmt(sp)} mm ≥ 2,5D = ${fmt(2.5*D)} mm`,'praktik');
+    add(sp>=2.5*D,'Jarak antar tiang',`${fmt(sp)} mm ≥ 2,5D = ${fmt(2.5*D)} mm`,'SNI 8460:2017 9.7.1.2');
     add(e-D/2>=150,'Jarak muka tiang ke tepi pile cap',`${fmt(e-D/2)} mm ≥ 150 mm`,'praktik');
     add(embed>=75&&embed<=150,'Kepala tiang masuk ke pile cap',`${embed} mm, umumnya 75 sampai 150 mm`,'praktik');
     add(ldp<=hcap-embed-75,'Penyaluran tulangan tiang ke pile cap',`ℓd = ${fmt(ldp)} mm ≤ tersedia ${fmt(hcap-embed-75)} mm${lain?LAIN_TXT:''}`,'Tabel 25.4.2.2');

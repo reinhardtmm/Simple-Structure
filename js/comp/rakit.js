@@ -3,11 +3,11 @@ import {AREA,COL,DAGG,fmt,up5,up50,spread,turtle,rectCage,lift3D,asPerM,devLen,p
 /* Fondasi rakit pelat rata: satu pelat setebal h yang memikul banyak kolom.
    Rujukan SNI 2847:2019 Pasal 13.3.4 (ikut Pasal 8) dan 18.13.2 untuk KDS D sampai F.
    Sumbu: x dan z mendatar dengan pusat rakit di 0, y = 0 di dasar rakit. */
-const STOK=12000;                          // panjang batang tulangan yang umum dijual
-const rBend=d=>(d<=25?3.5:4.5)*d;          // jari-jari garis sumbu bengkokan, Tabel 25.3.1
+export const STOK=12000;                          // panjang batang tulangan yang umum dijual
+export const rBend=d=>(d<=25?3.5:4.5)*d;          // jari-jari garis sumbu bengkokan, Tabel 25.3.1
 
 // Batang di bidang (u,y) dari u0 ke u1. Ujung berkait dibengkokkan 90° ke arah dir (1 ke atas, -1 ke bawah).
-function barPath(u0,u1,y,dir,r,tail,h0,h1){
+export function barPath(u0,u1,y,dir,r,tail,h0,h1){
   const t=h0?turtle(u0,y+dir*(r+tail),-dir*Math.PI/2):turtle(u0,y,0);
   if(h0) t.fwd(tail).turn(dir*90,r);
   t.fwd((h1?u1-r:u1)-t.pos[0]);
@@ -27,7 +27,7 @@ function splitBar(u0,u1,h0,h1,cands,ls,hookAdd,r){
   return out;
 }
 // Batang bernomor ganjil dibagi dari sisi kanan, sehingga lewatannya berselang bila tersedia lebih dari satu titik.
-function splitAlt(k,u0,u1,h0,h1,cands,...rest){
+export function splitAlt(k,u0,u1,h0,h1,cands,...rest){
   if(k%2===0) return splitBar(u0,u1,h0,h1,cands,...rest);
   return splitBar(-u1,-u0,h1,h0,cands.map(c=>-c),...rest).map(q=>({u0:-q.u1,u1:-q.u0,h0:q.h1,h1:q.h0,c:q.c===undefined?undefined:-q.c}));
 }
@@ -40,7 +40,7 @@ function dodge(list,obs,d,dO,w){
     }
     return p; }).sort((a,b)=>a-b);
 }
-const gaps=a=>a.slice(1).map((v,i)=>v-a[i]);
+export const gaps=a=>a.slice(1).map((v,i)=>v-a[i]);
 
 export default {
   id:'rakit', name:'Fondasi rakit', sysDependent:true,

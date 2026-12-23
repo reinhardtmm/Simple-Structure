@@ -20,6 +20,7 @@ import pelatbukaan from './comp/pelatbukaan.js';
 import balokkopel from './comp/balokkopel.js';
 import ringbalok from './comp/ringbalok.js';
 import rakit from './comp/rakit.js';
+import tiangrakit from './comp/tiangrakit.js';
 import gabungan from './comp/gabungan.js';
 import { initHome } from './home.js';
 import { applyLook, steelMat, RIB_PITCH, createAO } from './look.js';
@@ -28,7 +29,7 @@ import { buildExport, toGLB, disposeExport, download, mb, openAR } from './expor
 // Dikelompokkan menurut jenis elemen; di setiap kelompok elemen praktis didahulukan, lalu elemen struktur.
 // Mode gabungan tidak masuk kelompok mana pun: tombolnya ada di bawah daftar, dan saat aktif panel kiri berubah menjadi toggle.
 const GROUPS=[
-  ['Fondasi',[batukali,telapak,rakit,tiang]],
+  ['Fondasi',[batukali,telapak,rakit,tiang,tiangrakit]],
   ['Sloof dan balok',[sloofpraktis,ringbalok,sloof,balok,balokkopel]],
   ['Kolom',[kolompraktis,kolom,kolombulat,hbk]],
   ['Pelat dan tangga',[pelat,pelatbukaan,tangga]],
@@ -417,7 +418,7 @@ const ICO_UPDN='<svg viewBox="0 0 10 14" aria-hidden="true"><path d="M2 5l3-3 3 
 const ICO_CHECK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 4.8 9.2 10 3"/></svg>';
 const ICO_PLAY='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L9.8 6z"/></svg>';
 // kata kunci tambahan untuk pencarian, termasuk istilah Inggris dan ejaan sehari-hari
-const KW={batukali:'pondasi rubble',rakit:'pondasi raft mat foundation pelat penuh',telapak:'pondasi footing pad foot plat',tiang:'pondasi pile bored bore strauss',sloofpraktis:'tie beam',sloof:'tie beam',balok:'beam ring',
+const KW={batukali:'pondasi rubble',rakit:'pondasi raft mat foundation pelat penuh',telapak:'pondasi footing pad foot plat',tiang:'pondasi pile bored bore strauss',tiangrakit:'pondasi piled raft pile raft rakit bertiang bore bored gabungan',sloofpraktis:'tie beam',sloof:'tie beam',balok:'beam ring',
   kolompraktis:'column',kolom:'column',hbk:'joint hbk beam column',pelat:'slab lantai',tangga:'stair bordes',bata:'tembok pasangan wall brick hebel',kolombulat:'column circular lingkaran spiral bundar',pelatbukaan:'slab opening lubang void shaft trimmer',balokkopel:'coupling beam perangkai diagonal dinding geser link',ringbalok:'ring balk latei lintel bukaan pintu jendela balok keliling',dinding:'shear wall struktural'};
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const escA=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
