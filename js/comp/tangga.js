@@ -1,4 +1,4 @@
-import {COL,fmt,spread,turtle,asPerM,devLen,checker} from '../core.js';
+import {COL,fmt,spread,turtle,asPerM,devLen,barisLain,LAIN_TXT,checker} from '../core.js';
 
 export default {
   id:'tangga', name:'Tangga', sysDependent:false,
@@ -21,7 +21,8 @@ export default {
     const prof=[[0,0]]; for(let i=0;i<n;i++){ prof.push([i*T,(i+1)*R]); if(i<n-1) prof.push([(i+1)*T,(i+1)*R]); }
     prof.push([xF,H],[xF,H-t],[xk2,H-t],[xk1,-t],[0,-t]);
     const concrete=[{prism:{pts:prof,z0:0,z1:wd}},{box:[-800,0,-t,0,-150,wd+150],kind:'stub'},{box:[xF,xF+250,H-450,H,-150,wd+150],kind:'stub'}];
-    const c1=cover+dbm/2, rb=3*dbm, ld=devLen(fy,fc,dbm,1);
+    const c1=cover+dbm/2, rb=3*dbm, zs=spread(50,wd-50,sm);
+    const lain=barisLain(zs[1]-zs[0]-dbm,dbm,cover), ld=devLen(fy,fc,dbm,1,lain);   // pelat tidak bersengkang
     const yb1=x=>x*tn-t/c+c1/c, ytop=x=>x*tn-c1/c;
     const yF=-t+c1, yLT=H-c1, yLT2=yLT-dbm, yLB=H-t+c1;
     // B1: bawah pelat tangga, menembus ke atas bordes
@@ -39,7 +40,7 @@ export default {
     const t1=turtle(xs0-LxT,y0T,0); t1.fwd(LxT-rb*Math.tan(th/2)).turn(deg,rb).fwd((xt-xs0)/c-2*rb*Math.tan(th/2)).turn(-deg,rb).fwd(xF+200-xt-rb*Math.tan(th/2)-rb).turn(-90,rb).fwd(12*dbm);
     // T0: tulangan atas pelat lantai diteruskan lurus menembus sudut dalam di kaki tangga, lalu diangkur sejajar sisi bawah pelat tangga
     const x0b=(-c1+t/c-c1/c)/tn, t0=turtle(-750,-c1,0); t0.fwd(x0b+750-rb*Math.tan(th/2)).turn(deg,rb).fwd(ld);
-    const zs=spread(50,wd-50,sm), bars=[];
+    const bars=[];
     const iB1={t:`Tulangan bawah pelat tangga D${dbm}-${sm}`,b:['Menahan momen positif pelat tangga.',`Di bawah bordes tulangan ini tidak dibengkokkan mengikuti sudut dalam, melainkan diteruskan lurus menembus bordes sampai ke sisi atas, lalu diangkur mendatar ${fmt(LhB1)} mm (≥ ℓd).`],pasal:'praktik'};
     const iB2={t:`Tulangan bawah bordes D${dbm}-${sm}`,b:[`Diteruskan menyilang ke dalam pelat tangga dan diangkur sepanjang ℓd = ${fmt(ld)} mm (SNI 2847:2019 Tabel 25.4.2.2) di sisi atas pelat tangga.`],pasal:'praktik'};
     const iT1={t:`Tulangan atas D${dbm}-${sm}`,b:[`Menahan momen negatif di tumpuan. Di kaki tangga, sudut dalam berada di sisi atas, sehingga tulangan atas diteruskan lurus masuk ke pelat lantai, lalu dibengkokkan mendatar ${fmt(LxT)} mm agar panjang melewati titik silang ≥ ℓd.`,'Di pertemuan dengan bordes sisi atasnya cembung, sehingga tulangan boleh dibengkokkan menerus.'],pasal:'praktik'};
@@ -62,8 +63,8 @@ export default {
     add(Asd>=Amin,'Tulangan bagi minimum',`${fmt(Asd)} mm²/m ≥ ${fmt(Amin)} mm²/m`,'Pasal 24.4.3.2');
     add(sm<=Math.min(3*t,450),'Spasi tulangan utama',`${sm} mm ≤ min(3h; 450) = ${fmt(Math.min(3*t,450))} mm`,'Pasal 7.7.2.3');
     add(sd<=Math.min(5*t,450),'Spasi tulangan bagi',`${sd} mm ≤ min(5h; 450) = ${fmt(Math.min(5*t,450))} mm`,'Pasal 24.4.3.3');
-    add(true,'Tulangan di sudut dalam',`disilangkan dan diangkur di kedua sisi titik silang sepanjang ≥ ℓd = ${fmt(ld)} mm, tidak dibengkokkan mengikuti sudut. Ada dua sudut dalam: sisi bawah di bawah bordes dan sisi atas di kaki tangga`,'praktik');
-    add(Lb>=ld+t,'Bordes cukup panjang untuk angkur',`bordes ${fmt(Lb)} mm ≥ ℓd + t = ${fmt(ld+t)} mm`,'praktik');
+    add(LxT+inclT>=ld-0.5,'Tulangan di sudut dalam',`disilangkan dan diangkur di kedua sisi titik silang${LxT+inclT>=ld-0.5?` sepanjang ≥ ℓd = ${fmt(ld)} mm`:`, tetapi tulangan atas di kaki tangga hanya ${fmt(LxT+inclT)} mm < ℓd = ${fmt(ld)} mm karena pelat lantai di model terbatas`}, tidak dibengkokkan mengikuti sudut. Ada dua sudut dalam: sisi bawah di bawah bordes dan sisi atas di kaki tangga`,'praktik');
+    add(Lb>=ld+t,'Bordes cukup panjang untuk angkur',`bordes ${fmt(Lb)} mm ≥ ℓd + t = ${fmt(ld+t)} mm${lain?LAIN_TXT:''}`,'praktik');
     const step=2*R+T; add(step>=600&&step<=650,'Ukuran langkah 2R + T',`2 × ${fmt(R,1)} + ${fmt(T)} = ${fmt(step)} mm (600 sampai 650 mm)`,'praktik');
     add(Lb>=wd,'Panjang bordes',`${fmt(Lb)} mm ≥ lebar tangga ${fmt(wd)} mm`,'praktik');
     add(null,'Sudut kemiringan',`θ = ${fmt(deg,1)}°, jumlah anak tangga ${n}`,'praktik');

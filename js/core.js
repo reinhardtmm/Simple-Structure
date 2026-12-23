@@ -21,6 +21,10 @@ export const psiOf=bawah=>bawah>PSI_BATAS?1.3:1;
 // jarak bersih ≥ 2db, atau jarak bersih ≥ db dengan sengkang minimum di sepanjang ℓd. Selain itu pakai lain = true
 // (baris "Kasus-kasus lainnya").
 export function devLen(fy,fc,db,psiT=1,lain=false){ const k=lain?(db<=19?1.4:1.1):(db<=19?2.1:1.7); return Math.max(300, fy*psiT/(k*Math.sqrt(fc))*db); }
+// Memilih baris Tabel 25.4.2.2: true bila baris pertama tidak boleh dipakai. c = jarak bersih batang yang disalurkan atau disambung,
+// cov = selimut ke batang itu, ikat = ada sengkang atau sengkang ikat minimum di sepanjang ℓd.
+export const barisLain=(c,db,cov,ikat=false)=>cov<db||c<(ikat?db:2*db)-0.1;
+export const LAIN_TXT='. ℓd memakai baris Kasus-kasus lainnya (Tabel 25.4.2.2) karena jarak bersih atau selimut tidak memenuhi baris pertama';
 export function ldhGen(fy,fc,db){ return Math.max(0.24*fy/Math.sqrt(fc)*db,8*db,150); }
 export function ldhSeis(fy,fc,db){ return Math.max(fy*db/(5.4*Math.sqrt(fc)),8*db,150); }
 export function ldc(fy,fc,db){ return Math.max(0.24*fy/Math.sqrt(fc)*db,0.043*fy*db,200); }

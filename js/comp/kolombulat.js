@@ -1,4 +1,4 @@
-import {AREA,DIAS,COL,fmt,up50,devLen,checker,DAGG} from '../core.js';
+import {AREA,DIAS,COL,fmt,up50,devLen,barisLain,LAIN_TXT,checker,DAGG} from '../core.js';
 
 /* Kolom bulat dengan spiral.
    Rujukan SNI 2847:2019: 10.6.1.1, 10.7.3.1(c), 10.7.6.3, 25.7.3 (spiral), dan untuk SRPMK 18.7.2.1, 18.7.4, 18.7.5 serta
@@ -26,7 +26,9 @@ export default {
     const {D,H,hb,n,db,ds,fc,fy,cover}=p, sMid=p.sMid, sLo=K?p.sLo:p.sMid;
     const Rb=D/2-cover-ds-db/2, Rs=D/2-cover-ds/2, Dc=D-2*cover;
     const lo=K?up50(Math.max(D,H/6,450)):0;
-    const ld=devLen(fy,fc,db,1.0);
+    // jarak bersih terkecil di lewatan ada pada lingkaran batang atas yang digeser satu diameter ke dalam
+    const lain=barisLain(2*(Rb-db)*Math.sin(Math.PI/n)-db,db,cover+ds,sLo-ds<=75);
+    const ld=devLen(fy,fc,db,1.0,lain);
     const lapLen=K?up50(1.3*ld):up50(Math.max(0.071*fy*db,300));
     const lapS=K?H/2-lapLen/2:0, lapE=lapS+lapLen;
     const lapOn=p.lap&&(K?(lapS>lo&&lapE<H-lo):true);
@@ -86,7 +88,7 @@ export default {
       add(rs(sLo)>=Math.max(rq1,rq2),'Rasio spiral ρs di ℓo',`ρs = ${fmt(rs(sLo)*100,2)}% ≥ maks(0,45(Ag/Ach − 1)fc'/fyt; 0,12fc'/fyt) = ${fmt(Math.max(rq1,rq2)*100,2)}%. Memakai baris (d) dan (e), dengan anggapan Pu ≤ 0,3Ag fc' dan fc' ≤ 70 MPa`,'Tabel 18.7.5.4');
       add(sMid<=Math.min(6*db,150)+0.5,'Jarak lilitan di luar ℓo',`s = ${fmt(sMid)} mm ≤ min(6db; 150) = ${fmt(Math.min(6*db,150))} mm`,'Pasal 18.7.5.5');
       add(sMid-ds>=cMin&&sMid-ds<=75&&rs(sMid)>=rq1,'Spiral di luar ℓo memenuhi 25.7.3',`jarak bersih ${fmt(sMid-ds)} mm (batas ${fmt(cMin,1)} sampai 75 mm); ρs = ${fmt(rs(sMid)*100,2)}% ≥ ${fmt(rq1*100,2)}%`,'Pasal 18.7.5.5, 25.7.3');
-      if(p.lap) add(lapOn,'Sambungan lewatan di setengah tinggi tengah',`lewatan tarik 1,3ℓd = ${fmt(lapLen)} mm pada ${fmt(lapS)} s.d. ${fmt(lapE)} mm, jarak lilitan mengikuti ℓo`,'Pasal 18.7.4.3');
+      if(p.lap) add(lapOn,'Sambungan lewatan di setengah tinggi tengah',`lewatan tarik 1,3ℓd = ${fmt(lapLen)} mm pada ${fmt(lapS)} s.d. ${fmt(lapE)} mm, jarak lilitan mengikuti ℓo${lain?LAIN_TXT:''}`,'Pasal 18.7.4.3');
       add(null,'Spiral di HBK',`spiral diteruskan di dalam joint dengan jarak lilitan ${fmt(sLo)} mm`,'Pasal 18.8.3.1');
     } else {
       add(rho>=0.01&&rho<=0.08,'Rasio tulangan ρg',`${fmt(rho*100,2)}% (batas 1% sampai 8%)`,'Pasal 10.6.1.1');

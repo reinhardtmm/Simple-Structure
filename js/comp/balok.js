@@ -1,4 +1,4 @@
-import {AREA,DIAS,COL,fmt,up50,dn5,linspace,beta1,devLen,psiOf,ldhGen,ldhSeis,turtle,hoop2D,lift3D,fill,checker,DAGG,KAIT_FIELD,hookOf,hookExt,kaitInfo} from '../core.js';
+import {AREA,DIAS,COL,fmt,up50,dn5,linspace,beta1,devLen,barisLain,LAIN_TXT,psiOf,ldhGen,ldhSeis,turtle,hoop2D,lift3D,fill,checker,DAGG,KAIT_FIELD,hookOf,hookExt,kaitInfo} from '../core.js';
 
 export default {
   id:'balok', name:'Balok', sysDependent:true,
@@ -24,10 +24,14 @@ export default {
     const ha=b/2-cover-ds/2, hb=h/2-cover-ds/2, zl=b/2-cover-ds-db/2, yl=h/2-cover-ds-db/2;
     const zsT=linspace(-zl,zl,nTop), zsB=linspace(-zl,zl,nBot);
     const psiT=psiOf(h-(cover+ds+db/2));
-    const ldTop=devLen(fy,fc,db,psiT), lapLen=up50(1.3*ldTop);
+    // di lewatan, batang kedua menempel di samping batang pertama sehingga jarak bersih berkurang satu diameter
+    const sLapReq=K?dn5(Math.min(d/4,100)):p.sL;
+    const clrT=nTop>1?(2*zl)/(nTop-1)-db:Infinity;
+    const ikat=2*AREA[ds]>=Math.max(0.062*Math.sqrt(fc),0.35)*b*sLapReq/fy;   // Av,min Pasal 9.6.3.3
+    const lain=barisLain(clrT-(p.lap?db:0),db,cover+ds,ikat);
+    const ldTop=devLen(fy,fc,db,psiT,lain), lapLen=up50(1.3*ldTop);
     const ldh=K?ldhSeis(fy,fc,db):ldhGen(fy,fc,db), ldhAvail=hc-50;
     const zoneLen=K?2*h:up50(ln/4);
-    const sLapReq=K?dn5(Math.min(d/4,100)):p.sL;
     const mid=ln/2, lapS=mid-lapLen/2, lapE=mid+lapLen/2;
     const sMaxT=K?Math.min(d/4,6*db,150):Math.min(d/2,600), sMaxL=Math.min(d/2,600);
     // posisi sengkang
@@ -82,7 +86,7 @@ export default {
     // pemeriksaan
     const As=n=>n*AREA[db], AsT=As(nTop), AsB=As(nBot);
     const rhoMin=Math.max(0.25*Math.sqrt(fc)/fy,1.4/fy);
-    const clrT=nTop>1?(2*zl)/(nTop-1)-db:Infinity, clrB=nBot>1?(2*zl)/(nBot-1)-db:Infinity, clrReq=Math.max(25,db,4/3*DAGG);
+    const clrB=nBot>1?(2*zl)/(nBot-1)-db:Infinity, clrReq=Math.max(25,db,4/3*DAGG);
     const a_=AsB*fy/(0.85*fc*b), c_=a_/beta1(fc), et=0.003*(d-c_)/c_;
     const maxSt=z=>{let m=0; for(let i=1;i<st.length;i++) if(st[i].z===z&&st[i-1].z===z) m=Math.max(m,st[i].x-st[i-1].x); return m;};
     const sTact=maxSt('conf'), sLact=maxSt('mid'), sLapAct=maxSt('lap');
@@ -103,7 +107,7 @@ export default {
       add(sTact<=sMaxT+0.5,'Spasi sengkang daerah 2h',`s = ${fmt(sTact)} mm ≤ min(d/4; 6db; 150) = ${fmt(sMaxT)} mm`,'Pasal 18.6.4.4');
       add(sLact<=sMaxL+0.5,'Spasi sengkang di luar 2h',`s = ${fmt(sLact)} mm ≤ d/2 = ${fmt(sMaxL)} mm, kait gempa di kedua ujung`,'Pasal 18.6.4.6');
       if(p.lap){
-        add(lapOn,'Lokasi sambungan lewatan',lapOn?`lewatan ${fmt(lapS)} s.d. ${fmt(lapE)} mm, di luar 2h dari muka kolom`:`lewatan ${fmt(lapLen)} mm tidak muat di luar daerah 2h`,'Pasal 18.6.3.3');
+        add(lapOn,'Lokasi sambungan lewatan',lapOn?`lewatan ${fmt(lapS)} s.d. ${fmt(lapE)} mm, di luar 2h dari muka kolom${lain?LAIN_TXT:''}`:`lewatan ${fmt(lapLen)} mm tidak muat di luar daerah 2h${lain?LAIN_TXT:''}`,'Pasal 18.6.3.3');
         add(lapOn?sLapAct<=Math.min(d/4,100)+0.5:false,'Sengkang di sepanjang lewatan',`s = ${fmt(sLapAct)} mm ≤ min(d/4; 100) = ${fmt(Math.min(d/4,100))} mm`,'Pasal 18.6.3.3');
       }
       add(null,'Kait gempa 135°',`perpanjangan maks(6db; 75) = ${fmt(ext)} mm`,'Pasal 25.3.4');
@@ -111,7 +115,7 @@ export default {
       add(sTact<=sMaxL+0.5&&sLact<=sMaxL+0.5,'Spasi sengkang',`maks s = ${fmt(Math.max(sTact,sLact))} mm ≤ min(d/2; 600) = ${fmt(sMaxL)} mm`,'Pasal 9.7.6.2.2');
       add(null,'Zona tumpuan ℓn/4','rapat di ℓn/4 adalah praktik umum untuk geser, bukan syarat detailing SNI','praktik');
       kaitInfo(add,hook,ds);
-      if(p.lap) add(null,'Sambungan lewatan tulangan atas',`kelas B 1,3ℓd = ${fmt(lapLen)} mm, ditempatkan di tengah bentang (momen negatif kecil)`,'Pasal 25.5.2');
+      if(p.lap) add(null,'Sambungan lewatan tulangan atas',`kelas B 1,3ℓd = ${fmt(lapLen)} mm, ${lapOn?'ditempatkan di tengah bentang (momen negatif kecil)':'tidak muat di antara kedua zona tumpuan, sehingga tidak digambar'}${lain?LAIN_TXT:''}`,'Pasal 25.5.2');
     }
     const derived=`d = <b>${fmt(d,1)}</b> mm<br>As atas = <b>${fmt(AsT)}</b> mm², As bawah = <b>${fmt(AsB)}</b> mm²<br>ℓd tulangan atas = <b>${fmt(ldTop)}</b> mm, lewatan = <b>${fmt(lapLen)}</b> mm<br>ℓdh = <b>${fmt(ldh)}</b> mm<br>${K?`s maks daerah 2h = <b>${fmt(sMaxT)}</b> mm<br>`:''}s maks lapangan = <b>${fmt(sMaxL)}</b> mm<br>jumlah sengkang = <b>${st.length}</b>`;
     return {layers:[{k:'atas',label:'Tulangan atas',color:COL.top,ex:[0,0.9*h,0]},{k:'bawah',label:'Tulangan bawah',color:COL.bot,ex:[0,-0.5*h,0]},{k:'sengkang',label:'Sengkang',color:COL.conf,ex:[0,0,0]}],

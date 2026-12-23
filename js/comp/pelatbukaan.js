@@ -1,4 +1,4 @@
-import {COL,fmt,up50,spread,turtle,asPerM,devLen,checker} from '../core.js';
+import {COL,fmt,up50,spread,turtle,asPerM,devLen,barisLain,checker} from '../core.js';
 
 /* Pelat dua arah dengan bukaan.
    SNI 2847:2019 Pasal 8.5.4.1 mengizinkan bukaan berukuran apa pun bila analisis menunjukkan kekuatan dan kemampuan layan
@@ -28,7 +28,11 @@ export default {
     const x1o=ox+ax, z1o=oz+az, ce=25; // ce: jarak ujung tulangan terpotong ke tepi bukaan
     const ext=up50(Lx/4);
     const y1=cover+dbx/2, y2=cover+dbx+dby/2, y3=y2+dby/2+dd/2, yt1=h-cover-dt/2, yt2=h-cover-dt-dt/2;
-    const ldx=devLen(fy,fc,dbx,1), ldz=devLen(fy,fc,dby,1), ldd=devLen(fy,fc,dd,1);
+    // Pelat tidak bersengkang, jadi baris pertama Tabel 25.4.2.2 butuh jarak bersih ≥ 2db dan selimut ≥ db.
+    // Yang dihitung hanya jarak antar batang yang disalurkan, bukan ke batang anyaman yang menerus di sebelahnya.
+    const gap=45, e0=30, oD=[60,115];
+    const lainX=barisLain(ntx>1?gap-dbx:Infinity,dbx,Math.min(cover,e0-dbx/2)), lainZ=barisLain(ntz>1?gap-dby:Infinity,dby,Math.min(cover+dbx,e0-dby/2)), lainD=barisLain(oD[1]-oD[0]-dd,dd,cover+dbx+dby);
+    const ldx=devLen(fy,fc,dbx,1,lainX), ldz=devLen(fy,fc,dby,1,lainZ), ldd=devLen(fy,fc,dd,1,lainD);
     const bars=[];
     const inZ=z=>z>oz-ce&&z<z1o+ce, inX=x=>x>ox-ce&&x<x1o+ce;
     const iBX={t:`Tulangan bawah arah x D${dbx}-${sx}`,b:['Lapisan paling bawah. Batang yang mengenai bukaan dihentikan di tepi bukaan.'],pasal:'Pasal 8.7.2'};
@@ -39,7 +43,6 @@ export default {
     spread(50,Lx-50,sy).forEach(x=>{ if(inX(x)){ nCutZ++; bars.push({pts:[[x,y2,-bw/2],[x,y2,oz-ce]],d:dby,layer:'bz',color:COL.matB,info:iBZ},{pts:[[x,y2,z1o+ce],[x,y2,Ly+bw/2]],d:dby,layer:'bz',color:COL.matB,info:iBZ}); }
       else bars.push({pts:[[x,y2,-bw/2],[x,y2,Ly+bw/2]],d:dby,layer:'bz',color:COL.matB,info:iBZ}); });
     // tulangan pengganti: sejajar tulangan terpotong, rapat di kedua sisi bukaan, diperpanjang ℓd melewati sudut
-    const gap=45, e0=30;
     const xa=Math.max(-bw/2,ox-ldx), xb=Math.min(Lx+bw/2,x1o+ldx), za=Math.max(-bw/2,oz-ldz), zb=Math.min(Ly+bw/2,z1o+ldz);
     const iTX={t:`Tulangan pengganti arah x ${ntx}D${dbx} per sisi`,b:[`Menggantikan ${nCutX} batang arah x yang terpotong bukaan.`,`Diperpanjang ℓd = ${fmt(ldx)} mm melewati sudut bukaan.`],pasal:'praktik'};
     const iTZ={t:`Tulangan pengganti arah z ${ntz}D${dby} per sisi`,b:[`Menggantikan ${nCutZ} batang arah z yang terpotong bukaan.`,`Diperpanjang ℓd = ${fmt(ldz)} mm melewati sudut bukaan.`],pasal:'praktik'};
@@ -48,7 +51,7 @@ export default {
     // tulangan diagonal sudut: dua batang per sudut, tegak lurus garis bagi sudut, panjang 2ℓd
     const iD={t:`Tulangan diagonal sudut 2D${dd}`,b:[`Dipasang 45° di setiap sudut bukaan, di atas anyaman bawah. Panjang 2ℓd = ${fmt(2*ldd)} mm.`,'Menahan retak yang menjalar dari sudut bukaan.'],pasal:'praktik'};
     const q=Math.SQRT1_2;
-    for(const [cx,cz,sgx,sgz] of [[ox,oz,-1,-1],[x1o,oz,1,-1],[ox,z1o,-1,1],[x1o,z1o,1,1]]) for(const o of [60,115]){
+    for(const [cx,cz,sgx,sgz] of [[ox,oz,-1,-1],[x1o,oz,1,-1],[ox,z1o,-1,1],[x1o,z1o,1,1]]) for(const o of oD){
       const mx=cx+sgx*q*o, mz=cz+sgz*q*o, ux=sgx*q, uz=-sgz*q;
       // dipotong di muka dalam balok supaya tidak keluar dari panel
       let t0=-ldd, t1=ldd; const lim=(m,u,lo,hi)=>{ if(Math.abs(u)<1e-9) return; const a=(lo-m)/u, b=(hi-m)/u; t0=Math.max(t0,Math.min(a,b)); t1=Math.min(t1,Math.max(a,b)); };
@@ -88,7 +91,7 @@ export default {
     add(2*ntx>=nCutX,'Tulangan pengganti arah x',`${ntx} batang per sisi, total ${2*ntx} batang ≥ ${nCutX} batang yang terpotong. Prinsipnya sama dengan 8.5.4.2 untuk pelat tanpa balok`,'praktik');
     add(2*ntz>=nCutZ,'Tulangan pengganti arah z',`${ntz} batang per sisi, total ${2*ntz} batang ≥ ${nCutZ} batang yang terpotong`,'praktik');
     const exX=Math.min(ox-xa,xb-x1o), exZ=Math.min(oz-za,zb-z1o);
-    add(exX>=ldx-0.5&&exZ>=ldz-0.5,'Perpanjangan tulangan pengganti',`arah x ${fmt(exX)} mm ≥ ℓd = ${fmt(ldx)} mm; arah z ${fmt(exZ)} mm ≥ ℓd = ${fmt(ldz)} mm, diukur dari sudut bukaan. Nilai ℓd dari Tabel 25.4.2.2`,'praktik');
+    add(exX>=ldx-0.5&&exZ>=ldz-0.5,'Perpanjangan tulangan pengganti',`arah x ${fmt(exX)} mm ≥ ℓd = ${fmt(ldx)} mm; arah z ${fmt(exZ)} mm ≥ ℓd = ${fmt(ldz)} mm, diukur dari sudut bukaan. Nilai ℓd dari Tabel 25.4.2.2${ntx&&lainX||ntz&&lainZ?`. Untuk ${[ntx&&lainX?'arah x':'',ntz&&lainZ?'arah z':''].filter(Boolean).join(' dan ')} dipakai baris Kasus-kasus lainnya karena jarak bersih < 2db atau selimut < db`:''}`,'praktik');
     add(null,'Tulangan diagonal sudut',`2D${dd} di setiap sudut, panjang 2ℓd = ${fmt(2*ldd)} mm. Tidak diatur SNI 2847:2019`,'praktik');
     add(null,'Bukaan besar','bukaan yang memotong banyak tulangan atau mendekati tumpuan biasanya diberi balok tepi; diputuskan dari analisis','Pasal 8.5.4.1');
     const views=[

@@ -1,4 +1,4 @@
-import {AREA,DIAS,COL,fmt,up50,devLen,fill,checker,rectCage,lift3D,ashReq,DAGG,KAIT_FIELD,hookOf,kaitInfo} from '../core.js';
+import {AREA,DIAS,COL,fmt,up50,devLen,barisLain,LAIN_TXT,fill,checker,rectCage,lift3D,ashReq,DAGG,KAIT_FIELD,hookOf,kaitInfo} from '../core.js';
 
 export default {
   id:'kolom', name:'Kolom struktur', sysDependent:true,
@@ -26,7 +26,11 @@ export default {
     const lo=K?up50(Math.max(bmax,H/6,450)):0;
     const so=Math.min(150,Math.max(100,100+(350-hx)/3));
     const sMaxLo=Math.min(bmin/4,6*db,so), sMaxMid=K?Math.min(6*db,150):Math.min(16*db,48*ds,bmin);
-    const ld=devLen(fy,fc,db,1.0);
+    // jarak bersih terkecil di lewatan: batang atas digeser satu diameter ke arah pusat kolom
+    const dalam=pos.map(([x,z])=>{ const L=Math.hypot(x,z); return [x-x/L*db,z-z/L*db]; });
+    let cLap=Infinity; pos.forEach((a,i)=>pos.forEach((_,j)=>{ if(i!==j) for(const [q,r] of [[a,pos[j]],[dalam[i],dalam[j]],[a,dalam[j]]]) cLap=Math.min(cLap,Math.hypot(q[0]-r[0],q[1]-r[1])-db); }));
+    const lain=barisLain(cLap,db,cover+ds,p.sLo<=Math.min(16*db,48*ds,bmin));   // sengkang ikat minimum Pasal 25.7.2.1
+    const ld=devLen(fy,fc,db,1.0,lain);
     const lapLen=K?up50(1.3*ld):up50(Math.max(0.071*fy*db,300));
     const lapS=K?H/2-lapLen/2:0, lapE=lapS+lapLen;
     const st=[];
@@ -92,7 +96,7 @@ export default {
       const provX=(2+cg.nTieV)*AREA[ds], provZ=(2+cg.nTieU)*AREA[ds], rX=ashReq(p.sLo,bcx,fc,fy,Ag,Ach), rZ=ashReq(p.sLo,bcz,fc,fy,Ag,Ach);
       add(provX>=rX&&provZ>=rZ,'Luas tulangan pengekang Ash',`arah x: ${2+cg.nTieV} kaki = ${fmt(provX)} ≥ ${fmt(rX)} mm²; arah z: ${2+cg.nTieU} kaki = ${fmt(provZ)} ≥ ${fmt(rZ)} mm². Memakai baris (a) dan (b), dengan anggapan Pu ≤ 0,3Ag fc' dan fc' ≤ 70 MPa. Bila Pu lebih besar, baris (c) dengan faktor kf dan kn ikut menentukan, setiap tulangan harus ditumpu, dan hx ≤ 200 mm`,'Tabel 18.7.5.4, 18.7.5.2(f)');
       add(maxS('mid')<=sMaxMid+0.5,'Spasi sengkang di luar ℓo',`s = ${fmt(maxS('mid'))} mm ≤ min(6db; 150) = ${fmt(sMaxMid)} mm`,'Pasal 18.7.5.5');
-      if(p.lap) add(lapOn,'Sambungan lewatan di setengah tinggi tengah',`lewatan tarik 1,3ℓd = ${fmt(lapLen)} mm pada ${fmt(lapS)} s.d. ${fmt(lapE)} mm, sengkang mengikuti spasi ℓo`,'Pasal 18.7.4.3');
+      if(p.lap) add(lapOn,'Sambungan lewatan di setengah tinggi tengah',`lewatan tarik 1,3ℓd = ${fmt(lapLen)} mm pada ${fmt(lapS)} s.d. ${fmt(lapE)} mm, sengkang mengikuti spasi ℓo${lain?LAIN_TXT:''}`,'Pasal 18.7.4.3');
       add(null,'Tulangan transversal di HBK',`sengkang diteruskan di dalam joint dengan spasi ${fmt(p.sLo)} mm`,'Pasal 18.8.3.1');
       add(null,'Kait gempa 135° dan kait silang',`perpanjangan ${fmt(ext)} mm; kait silang berurutan diselang-seling ujung 90° dan 135°`,'Pasal 25.3.4, 18.7.5.2');
     } else {

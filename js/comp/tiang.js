@@ -1,4 +1,4 @@
-import {AREA,DIAS,COL,fmt,up50,spread,turtle,rectCage,lift3D,devLen,ldc,checker,KAIT_FIELD,hookOf} from '../core.js';
+import {AREA,DIAS,COL,fmt,up50,spread,turtle,rectCage,lift3D,devLen,barisLain,LAIN_TXT,ldc,checker,KAIT_FIELD,hookOf} from '../core.js';
 
 export default {
   id:'tiang', name:'Tiang bor dan pile cap', sysDependent:true,
@@ -25,7 +25,8 @@ export default {
     const Lx=sp+2*e, Lz=np==4?sp+2*e:2*e;
     const piles=np==4?[[-sp/2,-sp/2],[sp/2,-sp/2],[-sp/2,sp/2],[sp/2,sp/2]]:[[-sp/2,0],[sp/2,0]];
     const Rb=D/2-cover-dsp-dbp/2, Rs=D/2-cover-dsp/2;
-    const ldp=devLen(fy,fc,dbp,1), yPileTop=embed+ldp, Lc=K?up50(Math.max(5*D,1800)):0;
+    // di dalam pile cap tulangan tiang tidak diikat spiral, jadi jarak bersihnya harus ≥ 2db untuk baris pertama
+    const lain=barisLain(2*Rb*Math.sin(Math.PI/npb)-dbp,dbp,Infinity), ldp=devLen(fy,fc,dbp,1,lain), yPileTop=embed+ldp, Lc=K?up50(Math.max(5*D,1800)):0;
     const bars=[];
     const iP={t:`Tulangan tiang ${npb}D${dbp}`,b:[`Diteruskan lurus ke dalam pile cap sepanjang ℓd = ${fmt(ldp)} mm.`],pasal:K?'Pasal 18.13.4.1':'Pasal 25.4.2'};
     const sp1=K?p.s1:p.s2;
@@ -73,7 +74,7 @@ export default {
     add(sp>=2.5*D,'Jarak antar tiang',`${fmt(sp)} mm ≥ 2,5D = ${fmt(2.5*D)} mm`,'praktik');
     add(e-D/2>=150,'Jarak muka tiang ke tepi pile cap',`${fmt(e-D/2)} mm ≥ 150 mm`,'praktik');
     add(embed>=75&&embed<=150,'Kepala tiang masuk ke pile cap',`${embed} mm, umumnya 75 sampai 150 mm`,'praktik');
-    add(ldp<=hcap-embed-75,'Penyaluran tulangan tiang ke pile cap',`ℓd = ${fmt(ldp)} mm ≤ tersedia ${fmt(hcap-embed-75)} mm`,'Tabel 25.4.2.2');
+    add(ldp<=hcap-embed-75,'Penyaluran tulangan tiang ke pile cap',`ℓd = ${fmt(ldp)} mm ≤ tersedia ${fmt(hcap-embed-75)} mm${lain?LAIN_TXT:''}`,'Tabel 25.4.2.2');
     add(Ad>=0.005*bc*bc,'Luas stek kolom',`${fmt(Ad)} mm² ≥ 0,005 Ag kolom = ${fmt(0.005*bc*bc)} mm²`,'Pasal 16.3.4.1');
     add(lc<=avail,'Panjang penyaluran tekan stek',`ℓdc = ${fmt(lc)} mm ≤ tersedia ${fmt(avail)} mm`,'Pasal 25.4.9.2');
     const rho=npb*AREA[dbp]/(Math.PI*D*D/4);
